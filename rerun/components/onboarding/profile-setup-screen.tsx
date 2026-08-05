@@ -2,6 +2,14 @@
 
 import { useState } from "react"
 import { completeProfileSetup } from "@/lib/auth"
+import {
+  BIO_MAX_LENGTH,
+  DISPLAY_NAME_MAX_LENGTH,
+  USERNAME_MAX_LENGTH,
+  validateBio,
+  validateDisplayName,
+  validateUsername,
+} from "@/lib/security/validation"
 import type { Genre, UserProfile } from "@/lib/types"
 import { AvatarPicker } from "../avatar-picker"
 import { AuthInput } from "./auth-input"
@@ -15,6 +23,7 @@ const genreOptions: Genre[] = [
   "Mystery",
   "Thriller",
   "Western",
+  "Romance",
 ]
 
 type ProfileSetupScreenProps = {
@@ -43,16 +52,21 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   const handleNext = () => {
     setError(null)
 
-    if (!username.trim()) {
-      setError("Choose a username.")
+    const usernameError = validateUsername(username)
+    if (usernameError) {
+      setError(usernameError)
       return
     }
-    if (!/^[a-z0-9._]+$/.test(username.trim().toLowerCase())) {
-      setError("Username can only use letters, numbers, dots, and underscores.")
+
+    const displayNameError = validateDisplayName(displayName)
+    if (displayNameError) {
+      setError(displayNameError)
       return
     }
-    if (!displayName.trim()) {
-      setError("Enter your display name.")
+
+    const bioError = validateBio(bio)
+    if (bioError) {
+      setError(bioError)
       return
     }
 
@@ -152,6 +166,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                 value={username}
                 placeholder="gabe.a"
                 autoComplete="username"
+                maxLength={USERNAME_MAX_LENGTH}
                 onChange={setUsername}
               />
               <AuthInput
@@ -160,6 +175,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                 value={displayName}
                 placeholder="Gabe Alvarez"
                 autoComplete="name"
+                maxLength={DISPLAY_NAME_MAX_LENGTH}
                 onChange={setDisplayName}
               />
               <div>
@@ -174,6 +190,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                   value={bio}
                   placeholder="What are you watching lately?"
                   onChange={(e) => setBio(e.target.value)}
+                  maxLength={BIO_MAX_LENGTH}
                   rows={3}
                   className="pressable w-full resize-none rounded-xl border border-rule bg-bg px-4 py-3 text-[15px] text-ink placeholder:text-muted/60 outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"
                 />

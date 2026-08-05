@@ -22,6 +22,9 @@ const spaceMono = Space_Mono({
 export const metadata: Metadata = {
   title: "Rerun — Track TV like Letterboxd",
   description: "Log, rate, and discover TV shows",
+  icons: {
+    icon: "/favicon.ico",
+  },
 }
 
 export const viewport: Viewport = {

@@ -1,10 +1,14 @@
 import type { Genre, FollowCounts, PublicProfile, Show, SocialActivityItem, UserSearchResult } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
+import { sanitizeSearchQuery } from "@/lib/security/validation"
 import { buildActivityFeed } from "@/lib/user-stats"
 
 type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
 type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
+
+const PUBLIC_PROFILE_COLUMNS =
+  "id, username, display_name, bio, favorite_genres, avatar_url, created_at, updated_at"
 
 const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   id: row.id,
@@ -65,7 +69,7 @@ export const fetchPublicProfile = async (userId: string): Promise<PublicProfile 
 
   const { data, error } = await supabase
     .from("rerun_profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .eq("id", userId)
     .maybeSingle()
 
@@ -77,15 +81,15 @@ export const searchUsers = async (
   query: string,
   currentUserId: string
 ): Promise<UserSearchResult[]> => {
-  const trimmed = query.trim()
-  if (!trimmed) return []
+  const sanitized = sanitizeSearchQuery(query)
+  if (!sanitized) return []
 
   const supabase = createClient()
-  const pattern = `%${trimmed}%`
+  const pattern = `%${sanitized}%`
 
   const { data: profiles, error } = await supabase
     .from("rerun_profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .neq("id", currentUserId)
     .or(`username.ilike.${pattern},display_name.ilike.${pattern}`)
     .not("username", "is", null)
@@ -115,7 +119,7 @@ export const fetchSuggestedUsers = async (currentUserId: string): Promise<UserSe
 
   const { data: profiles, error } = await supabase
     .from("rerun_profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .neq("id", currentUserId)
     .not("username", "is", null)
     .not("display_name", "is", null)
@@ -229,7 +233,7 @@ export const fetchFollowingActivity = async (
       .limit(60),
     supabase
       .from("rerun_profiles")
-      .select("*")
+      .select(PUBLIC_PROFILE_COLUMNS)
       .in("id", followingIds),
   ])
 
@@ -296,7 +300,7 @@ export const fetchFollowList = async (
 
   const { data: profiles } = await supabase
     .from("rerun_profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .in("id", userIds)
 
   if (!profiles?.length) return []

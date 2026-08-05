@@ -1,3 +1,4 @@
+import Image from "next/image"
 import type { PosterTheme } from "@/lib/types"
 
 const themeClass: Record<PosterTheme, string> = {
@@ -21,14 +22,22 @@ type LogoProps = {
 
 export const Logo = ({ size = "md" }: LogoProps) => {
   const textSize = size === "sm" ? "text-lg" : "text-[22px]"
-  const dotSize = size === "sm" ? "w-2 h-2" : "w-[9px] h-[9px]"
+  const iconSize = size === "sm" ? 24 : 32
 
   return (
     <div
       className={`flex items-center gap-2 font-[family-name:var(--font-anton)] ${textSize} tracking-wide text-ink`}
       aria-label="Rerun"
     >
-      <span className={`${dotSize} rounded-full bg-rose-deep`} aria-hidden="true" />
+      <Image
+        src="/logo.png"
+        alt=""
+        width={iconSize}
+        height={iconSize}
+        className="shrink-0"
+        aria-hidden="true"
+        priority
+      />
       RERUN
     </div>
   )

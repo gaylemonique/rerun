@@ -30,8 +30,7 @@ export const tmdbFetch = async <T>({ path, params = {} }: FetchOptions): Promise
   })
 
   if (!response.ok) {
-    const body = await response.text()
-    throw new Error(`TMDB request failed (${response.status}): ${body}`)
+    throw new Error(`TMDB request failed (${response.status})`)
   }
 
   return response.json() as Promise<T>

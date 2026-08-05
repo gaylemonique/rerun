@@ -60,7 +60,7 @@ export const OnboardingFlow = () => {
       return
     }
 
-    await signOut()
+    setStep("profile-setup")
   }, [])
 
   const handleProfileComplete = useCallback((completed: UserProfile) => {

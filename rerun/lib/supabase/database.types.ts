@@ -12,7 +12,6 @@ export type Database = {
       rerun_profiles: {
         Row: {
           id: string
-          email: string
           username: string | null
           display_name: string | null
           bio: string | null
@@ -23,7 +22,6 @@ export type Database = {
         }
         Insert: {
           id: string
-          email: string
           username?: string | null
           display_name?: string | null
           bio?: string | null
@@ -34,7 +32,6 @@ export type Database = {
         }
         Update: {
           id?: string
-          email?: string
           username?: string | null
           display_name?: string | null
           bio?: string | null

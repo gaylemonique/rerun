@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react"
 import type { Review, Show } from "@/lib/types"
+import { REVIEW_TEXT_MAX_LENGTH } from "@/lib/security/validation"
 import { StarRating } from "./ui"
 
 type WriteReviewSheetProps = {
@@ -131,6 +132,7 @@ export const WriteReviewSheet = ({
             id="review-text"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            maxLength={REVIEW_TEXT_MAX_LENGTH}
             placeholder={
               isEpisodeReview
                 ? "What did you think of this episode?"

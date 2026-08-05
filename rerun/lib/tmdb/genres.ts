@@ -7,6 +7,7 @@ export const TMDB_GENRE_MAP: Record<number, Genre> = {
   9648: "Mystery",
   10765: "Sci-Fi",
   37: "Western",
+  10749: "Romance",
 }
 
 export const GENRE_TO_TMDB_ID: Partial<Record<GenreFilter, number>> = {
@@ -16,6 +17,7 @@ export const GENRE_TO_TMDB_ID: Partial<Record<GenreFilter, number>> = {
   Crime: 80,
   Horror: 27,
   Mystery: 9648,
+  Romance: 10749,
 }
 
 export const mapTmdbGenreId = (genreIds: number[]): Genre => {

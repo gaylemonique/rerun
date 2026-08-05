@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { logIn, signUp } from "@/lib/auth"
+import { PASSWORD_MIN_LENGTH } from "@/lib/security/validation"
 import type { AuthMode } from "@/lib/types"
 import { AuthInput } from "./auth-input"
 
@@ -21,10 +22,12 @@ export const AuthScreen = ({
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
+  const [notice, setNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
   const handleSubmit = async () => {
     setError(null)
+    setNotice(null)
     setLoading(true)
 
     if (mode === "signup" && password !== confirmPassword) {
@@ -45,6 +48,12 @@ export const AuthScreen = ({
       return
     }
 
+    if (mode === "signup" && "needsEmailConfirmation" in result && result.needsEmailConfirmation) {
+      setNotice("Check your email to confirm your account, then log in.")
+      handleModeSwitch("login")
+      return
+    }
+
     await onSuccess(mode)
   }
 
@@ -55,6 +64,7 @@ export const AuthScreen = ({
   const handleModeSwitch = (next: AuthMode) => {
     setMode(next)
     setError(null)
+    setNotice(null)
     setPassword("")
     setConfirmPassword("")
   }
@@ -128,7 +138,7 @@ export const AuthScreen = ({
             label="Password"
             type="password"
             value={password}
-            placeholder={mode === "signup" ? "At least 6 characters" : "Your password"}
+            placeholder={mode === "signup" ? `At least ${PASSWORD_MIN_LENGTH} characters` : "Your password"}
             autoComplete={mode === "signup" ? "new-password" : "current-password"}
             onChange={setPassword}
             onKeyDown={handleKeyDown}
@@ -148,6 +158,15 @@ export const AuthScreen = ({
             </div>
           )}
         </div>
+
+        {notice && (
+          <p
+            className="mt-4 animate-scale-in rounded-xl bg-olive/10 px-4 py-2.5 text-[13px] text-olive-deep"
+            role="status"
+          >
+            {notice}
+          </p>
+        )}
 
         {error && (
           <p

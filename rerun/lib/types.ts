@@ -7,6 +7,7 @@ export type Genre =
   | "Mystery"
   | "Thriller"
   | "Western"
+  | "Romance"
 
 export type PosterTheme =
   | "t1"

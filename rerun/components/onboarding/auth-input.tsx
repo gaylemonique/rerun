@@ -5,6 +5,7 @@ type AuthInputProps = {
   value: string
   placeholder?: string
   autoComplete?: string
+  maxLength?: number
   onChange: (value: string) => void
   onKeyDown?: (e: React.KeyboardEvent<HTMLInputElement>) => void
 }
@@ -16,6 +17,7 @@ export const AuthInput = ({
   value,
   placeholder,
   autoComplete,
+  maxLength,
   onChange,
   onKeyDown,
 }: AuthInputProps) => {
@@ -33,6 +35,7 @@ export const AuthInput = ({
         value={value}
         placeholder={placeholder}
         autoComplete={autoComplete}
+        maxLength={maxLength}
         onChange={(e) => onChange(e.target.value)}
         onKeyDown={onKeyDown}
         className="pressable w-full rounded-xl border border-rule bg-bg px-4 py-3 text-[15px] text-ink placeholder:text-muted/60 outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"

@@ -12,6 +12,7 @@ export const discoverFilterOptions: FilterOption<GenreFilter>[] = [
   { value: "Crime", label: "Crime" },
   { value: "Horror", label: "Horror" },
   { value: "Mystery", label: "Mystery" },
+  { value: "Romance", label: "Romance" },
   { value: currentYearFilter, label: `New in ${year}` },
 ]
 

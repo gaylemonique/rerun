@@ -1,12 +1,19 @@
 import type { Genre, UserProfile } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
+import {
+  validateBio,
+  validateDisplayName,
+  validateEmail,
+  validatePassword,
+  validateUsername,
+} from "@/lib/security/validation"
 
 type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
 
-const mapProfileRow = (row: RerunProfileRow): UserProfile => ({
+const mapProfileRow = (row: RerunProfileRow, email: string): UserProfile => ({
   id: row.id,
-  email: row.email,
+  email,
   username: row.username ?? "",
   displayName: row.display_name ?? "",
   favoriteGenres: (row.favorite_genres ?? []) as Genre[],
@@ -38,21 +45,24 @@ export const fetchUserProfile = async (): Promise<UserProfile | null> => {
     .maybeSingle()
 
   if (error || !data) return null
-  return mapProfileRow(data)
+  return mapProfileRow(data, user.email ?? "")
 }
 
 export const signUp = async (
   email: string,
   password: string
-): Promise<{ ok: true } | { ok: false; error: string }> => {
-  const normalized = email.trim().toLowerCase()
-  if (!normalized || !password) {
-    return { ok: false, error: "Email and password are required." }
-  }
-  if (password.length < 6) {
-    return { ok: false, error: "Password must be at least 6 characters." }
+): Promise<{ ok: true; needsEmailConfirmation?: boolean } | { ok: false; error: string }> => {
+  const emailError = validateEmail(email)
+  if (emailError) {
+    return { ok: false, error: emailError }
   }
 
+  const passwordError = validatePassword(password)
+  if (passwordError) {
+    return { ok: false, error: passwordError }
+  }
+
+  const normalized = email.trim().toLowerCase()
   const supabase = createClient()
   const { data, error } = await supabase.auth.signUp({
     email: normalized,
@@ -67,22 +77,25 @@ export const signUp = async (
     return { ok: true }
   }
 
-  const { error: loginError } = await supabase.auth.signInWithPassword({
-    email: normalized,
-    password,
-  })
-
-  if (loginError) {
-    return { ok: false, error: loginError.message }
+  return {
+    ok: true,
+    needsEmailConfirmation: true,
   }
-
-  return { ok: true }
 }
 
 export const logIn = async (
   email: string,
   password: string
 ): Promise<{ ok: true } | { ok: false; error: string }> => {
+  const emailError = validateEmail(email)
+  if (emailError) {
+    return { ok: false, error: emailError }
+  }
+
+  if (!password) {
+    return { ok: false, error: "Password is required." }
+  }
+
   const normalized = email.trim().toLowerCase()
   const supabase = createClient()
   const { error } = await supabase.auth.signInWithPassword({
@@ -92,12 +105,6 @@ export const logIn = async (
 
   if (error) {
     return { ok: false, error: error.message }
-  }
-
-  const profile = await fetchUserProfile()
-  if (!isProfileComplete(profile)) {
-    await signOut()
-    return { ok: false, error: "No account found. Please sign up to create one." }
   }
 
   return { ok: true }
@@ -124,6 +131,21 @@ export const completeProfileSetup = async (data: {
     return { ok: false, error: "Session expired. Please log in again." }
   }
 
+  const usernameError = validateUsername(data.username)
+  if (usernameError) {
+    return { ok: false, error: usernameError }
+  }
+
+  const displayNameError = validateDisplayName(data.displayName)
+  if (displayNameError) {
+    return { ok: false, error: displayNameError }
+  }
+
+  const bioError = validateBio(data.bio)
+  if (bioError) {
+    return { ok: false, error: bioError }
+  }
+
   const username = data.username.trim().toLowerCase()
   const displayName = data.displayName.trim()
 
@@ -131,7 +153,6 @@ export const completeProfileSetup = async (data: {
     .from("rerun_profiles")
     .upsert({
       id: user.id,
-      email: user.email,
       username,
       display_name: displayName,
       bio: data.bio?.trim() || null,
@@ -148,7 +169,7 @@ export const completeProfileSetup = async (data: {
     return { ok: false, error: error.message }
   }
 
-  return { ok: true, profile: mapProfileRow(profileRow) }
+  return { ok: true, profile: mapProfileRow(profileRow, user.email) }
 }
 
 export type AuthBootstrap =
@@ -172,5 +193,5 @@ export const bootstrapAuth = async (): Promise<AuthBootstrap> => {
     return { status: "profile-setup" }
   }
 
-  return { status: "authenticated", profile }
+  return { status: "authenticated", profile: profile! }
 }

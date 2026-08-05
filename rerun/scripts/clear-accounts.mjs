@@ -1,5 +1,10 @@
 import { createClient } from "@supabase/supabase-js"
 
+if (process.env.ALLOW_CLEAR_ACCOUNTS !== "true") {
+  console.error("Refusing to run: set ALLOW_CLEAR_ACCOUNTS=true in .env.local to confirm.")
+  process.exit(1)
+}
+
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY
 

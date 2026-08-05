@@ -1,6 +1,7 @@
 import type { Review, Show } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
+import { validateReviewText } from "@/lib/security/validation"
 
 type RerunReviewRow = Database["public"]["Tables"]["rerun_reviews"]["Row"]
 
@@ -67,7 +68,10 @@ export const fetchUserReviews = async (): Promise<Review[]> => {
 export const saveReview = async (input: ReviewInput): Promise<Review | null> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user || input.rating < 1) return null
+  if (!user || input.rating < 1 || input.rating > 5) return null
+
+  const textError = validateReviewText(input.text)
+  if (textError) return null
 
   const isEpisodeReview = input.season != null && input.episode != null
 
