@@ -1,6 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import { createPortal } from "react-dom"
 import type { Show } from "@/lib/types"
 import { ShowPoster } from "./show-poster"
 
@@ -19,26 +20,44 @@ export const EditWatchlistSheet = ({
   onShowPress,
   onRemoveFromWatchlist,
 }: EditWatchlistSheetProps) => {
-  const [mounted, setMounted] = useState(open)
+  const [mounted, setMounted] = useState(false)
   const [visible, setVisible] = useState(false)
+  const [closing, setClosing] = useState(false)
 
   useEffect(() => {
     if (open) {
+      setClosing(false)
       setMounted(true)
       const frame = requestAnimationFrame(() => setVisible(true))
       return () => cancelAnimationFrame(frame)
     }
 
+    if (!mounted) return
+
+    setClosing(true)
     setVisible(false)
-    const timer = setTimeout(() => setMounted(false), 280)
+    const timer = setTimeout(() => {
+      setMounted(false)
+      setClosing(false)
+    }, 280)
     return () => clearTimeout(timer)
-  }, [open])
+  }, [open, mounted])
 
-  if (!mounted) return null
+  useEffect(() => {
+    if (!mounted) return
 
-  return (
+    const previousOverflow = document.body.style.overflow
+    document.body.style.overflow = "hidden"
+    return () => {
+      document.body.style.overflow = previousOverflow
+    }
+  }, [mounted])
+
+  if (!mounted || typeof document === "undefined") return null
+
+  return createPortal(
     <div
-      className="absolute inset-0 z-30 flex flex-col justify-end"
+      className="fixed inset-0 z-50 flex flex-col justify-end lg:items-center lg:justify-center lg:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Edit watchlist"
@@ -53,11 +72,15 @@ export const EditWatchlistSheet = ({
       />
 
       <div
-        className={`relative max-h-[min(80dvh,560px)] overflow-hidden rounded-t-2xl bg-bg shadow-[0_-8px_32px_rgba(59,44,48,0.12)] ${
-          visible ? "animate-slide-up" : "animate-slide-down"
+        className={`relative max-h-[min(80dvh,560px)] w-full overflow-hidden rounded-t-2xl bg-bg shadow-[0_-8px_32px_rgba(59,44,48,0.12)] lg:max-w-md lg:rounded-2xl lg:shadow-[0_16px_48px_rgba(59,44,48,0.18)] ${
+          visible
+            ? "animate-slide-up lg:animate-scale-in"
+            : closing
+              ? "animate-slide-down lg:animate-fade-out"
+              : "translate-y-full opacity-0"
         }`}
       >
-        <div className="flex justify-center pt-3" aria-hidden="true">
+        <div className="flex justify-center pt-3 lg:hidden" aria-hidden="true">
           <div className="sheet-handle" />
         </div>
 
@@ -128,7 +151,8 @@ export const EditWatchlistSheet = ({
           ))}
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }
 

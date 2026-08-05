@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server"
+import { currentYearFilter } from "@/lib/constants"
 import { discoverTv } from "@/lib/tmdb/client"
 import { mapGenreFilterToTmdbId } from "@/lib/tmdb/genres"
 import { mapTmdbShowToShow } from "@/lib/tmdb/mappers"
@@ -15,8 +16,8 @@ export const GET = async (request: NextRequest) => {
       params.with_genres = genreId
     }
 
-    if (filter === "2025") {
-      params.first_air_date_year = 2025
+    if (filter === currentYearFilter) {
+      params.first_air_date_year = Number(currentYearFilter)
     }
 
     const data = await discoverTv(params)

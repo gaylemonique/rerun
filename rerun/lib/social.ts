@@ -1,0 +1,307 @@
+import type { Genre, FollowCounts, PublicProfile, Show, SocialActivityItem, UserSearchResult } from "@/lib/types"
+import { createClient } from "@/lib/supabase/client"
+import type { Database } from "@/lib/supabase/database.types"
+import { buildActivityFeed } from "@/lib/user-stats"
+
+type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
+type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
+
+const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
+  id: row.id,
+  username: row.username ?? "",
+  displayName: row.display_name ?? "",
+  bio: row.bio ?? undefined,
+  favoriteGenres: (row.favorite_genres ?? []) as Genre[],
+  memberSince: new Date(row.created_at).getFullYear().toString(),
+  avatarUrl: row.avatar_url ?? undefined,
+})
+
+const formatRelativeDate = (isoDate: string) => {
+  const date = new Date(isoDate)
+  const diffMs = Date.now() - date.getTime()
+  const diffDays = Math.floor(diffMs / (1000 * 60 * 60 * 24))
+
+  if (diffDays <= 0) return "Today"
+  if (diffDays === 1) return "Yesterday"
+  if (diffDays < 7) return `${diffDays}d ago`
+  if (diffDays < 30) return `${Math.floor(diffDays / 7)}w ago`
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" })
+}
+
+const mergeShowRow = (show: Show, row: RerunUserShowRow): Show => ({
+  ...show,
+  rating: row.rating ?? show.rating,
+  liked: row.liked,
+  watched: row.watched,
+  watchlist: row.watchlist,
+  status: (row.status as Show["status"]) ?? show.status,
+  currentSeason: row.current_season ?? show.currentSeason,
+  currentEpisode: row.current_episode ?? show.currentEpisode,
+  progress: row.progress ?? show.progress,
+})
+
+export const fetchFollowCounts = async (userId: string): Promise<FollowCounts> => {
+  const supabase = createClient()
+
+  const [followersResult, followingResult] = await Promise.all([
+    supabase
+      .from("rerun_follows")
+      .select("*", { count: "exact", head: true })
+      .eq("following_id", userId),
+    supabase
+      .from("rerun_follows")
+      .select("*", { count: "exact", head: true })
+      .eq("follower_id", userId),
+  ])
+
+  return {
+    followers: followersResult.count ?? 0,
+    following: followingResult.count ?? 0,
+  }
+}
+
+export const fetchPublicProfile = async (userId: string): Promise<PublicProfile | null> => {
+  const supabase = createClient()
+
+  const { data, error } = await supabase
+    .from("rerun_profiles")
+    .select("*")
+    .eq("id", userId)
+    .maybeSingle()
+
+  if (error || !data?.username || !data.display_name) return null
+  return mapPublicProfile(data)
+}
+
+export const searchUsers = async (
+  query: string,
+  currentUserId: string
+): Promise<UserSearchResult[]> => {
+  const trimmed = query.trim()
+  if (!trimmed) return []
+
+  const supabase = createClient()
+  const pattern = `%${trimmed}%`
+
+  const { data: profiles, error } = await supabase
+    .from("rerun_profiles")
+    .select("*")
+    .neq("id", currentUserId)
+    .or(`username.ilike.${pattern},display_name.ilike.${pattern}`)
+    .not("username", "is", null)
+    .not("display_name", "is", null)
+    .order("username")
+    .limit(20)
+
+  if (error || !profiles?.length) return []
+
+  const { data: followingRows } = await supabase
+    .from("rerun_follows")
+    .select("following_id")
+    .eq("follower_id", currentUserId)
+
+  const followingIds = new Set((followingRows ?? []).map((row) => row.following_id))
+
+  return profiles
+    .filter((row) => row.username && row.display_name)
+    .map((row) => ({
+      ...mapPublicProfile(row),
+      isFollowing: followingIds.has(row.id),
+    }))
+}
+
+export const fetchSuggestedUsers = async (currentUserId: string): Promise<UserSearchResult[]> => {
+  const supabase = createClient()
+
+  const { data: profiles, error } = await supabase
+    .from("rerun_profiles")
+    .select("*")
+    .neq("id", currentUserId)
+    .not("username", "is", null)
+    .not("display_name", "is", null)
+    .order("created_at", { ascending: false })
+    .limit(12)
+
+  if (error || !profiles?.length) return []
+
+  const { data: followingRows } = await supabase
+    .from("rerun_follows")
+    .select("following_id")
+    .eq("follower_id", currentUserId)
+
+  const followingIds = new Set((followingRows ?? []).map((row) => row.following_id))
+
+  return profiles
+    .filter((row) => row.username && row.display_name)
+    .map((row) => ({
+      ...mapPublicProfile(row),
+      isFollowing: followingIds.has(row.id),
+    }))
+}
+
+export const isFollowingUser = async (userId: string): Promise<boolean> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return false
+
+  const { data } = await supabase
+    .from("rerun_follows")
+    .select("follower_id")
+    .eq("follower_id", user.id)
+    .eq("following_id", userId)
+    .maybeSingle()
+
+  return Boolean(data)
+}
+
+export const followUser = async (userId: string): Promise<boolean> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || user.id === userId) return false
+
+  const { error } = await supabase.from("rerun_follows").insert({
+    follower_id: user.id,
+    following_id: userId,
+  })
+
+  return !error
+}
+
+export const unfollowUser = async (userId: string): Promise<boolean> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return false
+
+  const { error } = await supabase
+    .from("rerun_follows")
+    .delete()
+    .eq("follower_id", user.id)
+    .eq("following_id", userId)
+
+  return !error
+}
+
+export const fetchUserPublicShows = async (
+  userId: string,
+  fetchShows: (tmdbIds: number[]) => Promise<Show[]>
+): Promise<Show[]> => {
+  const supabase = createClient()
+
+  const { data, error } = await supabase
+    .from("rerun_user_shows")
+    .select("*")
+    .eq("user_id", userId)
+    .order("updated_at", { ascending: false })
+
+  if (error || !data?.length) return []
+
+  const tmdbIds = data.map((row) => row.tmdb_id)
+  const shows = await fetchShows(tmdbIds)
+  const rowByTmdbId = new Map(data.map((row) => [row.tmdb_id, row]))
+
+  return shows.map((show) => {
+    const row = rowByTmdbId.get(show.tmdbId)
+    return row ? mergeShowRow(show, row) : show
+  })
+}
+
+export const fetchFollowingActivity = async (
+  fetchShows: (tmdbIds: number[]) => Promise<Show[]>
+): Promise<SocialActivityItem[]> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { data: follows } = await supabase
+    .from("rerun_follows")
+    .select("following_id")
+    .eq("follower_id", user.id)
+
+  const followingIds = (follows ?? []).map((row) => row.following_id)
+  if (!followingIds.length) return []
+
+  const [{ data: showRows }, { data: profileRows }] = await Promise.all([
+    supabase
+      .from("rerun_user_shows")
+      .select("*")
+      .in("user_id", followingIds)
+      .order("updated_at", { ascending: false })
+      .limit(60),
+    supabase
+      .from("rerun_profiles")
+      .select("*")
+      .in("id", followingIds),
+  ])
+
+  if (!showRows?.length) return []
+
+  const profilesById = new Map(
+    (profileRows ?? [])
+      .filter((row) => row.username && row.display_name)
+      .map((row) => [row.id, mapPublicProfile(row)])
+  )
+
+  const tmdbIds = [...new Set(showRows.map((row) => row.tmdb_id))]
+  const shows = await fetchShows(tmdbIds)
+  const showByTmdbId = new Map(shows.map((show) => [show.tmdbId, show]))
+
+  const items: SocialActivityItem[] = []
+
+  for (const row of showRows) {
+    const baseShow = showByTmdbId.get(row.tmdb_id)
+    const profile = profilesById.get(row.user_id)
+    if (!baseShow || !profile) continue
+
+    const merged = mergeShowRow(baseShow, row)
+    const feed = buildActivityFeed([merged])
+
+    for (const item of feed) {
+      items.push({
+        ...item,
+        userId: profile.id,
+        username: profile.username,
+        displayName: profile.displayName,
+        date: formatRelativeDate(row.updated_at),
+        updatedAt: row.updated_at,
+      })
+    }
+  }
+
+  return items
+    .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
+    .slice(0, 30)
+}
+
+export const fetchFollowList = async (
+  userId: string,
+  type: "followers" | "following"
+): Promise<PublicProfile[]> => {
+  const supabase = createClient()
+
+  const { data: followRows, error } = await supabase
+    .from("rerun_follows")
+    .select(type === "followers" ? "follower_id" : "following_id")
+    .eq(type === "followers" ? "following_id" : "follower_id", userId)
+    .order("created_at", { ascending: false })
+    .limit(50)
+
+  if (error || !followRows?.length) return []
+
+  const userIds = followRows.map((row) => {
+    if (type === "followers") {
+      return (row as { follower_id: string }).follower_id
+    }
+    return (row as { following_id: string }).following_id
+  })
+
+  const { data: profiles } = await supabase
+    .from("rerun_profiles")
+    .select("*")
+    .in("id", userIds)
+
+  if (!profiles?.length) return []
+
+  return profiles
+    .filter((row) => row.username && row.display_name)
+    .map(mapPublicProfile)
+}

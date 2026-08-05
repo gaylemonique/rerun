@@ -1,7 +1,7 @@
 "use client"
 
-import { getInitials } from "@/lib/auth"
 import type { UserProfile } from "@/lib/types"
+import { UserAvatar } from "./user-avatar"
 import { Logo } from "./ui"
 
 type MobileHeaderProps = {
@@ -27,8 +27,6 @@ export const MobileHeader = ({
   searchValue = "",
   onSearchChange,
 }: MobileHeaderProps) => {
-  const initials = profile ? getInitials(profile) : "GA"
-
   if (showBack) {
     return (
       <header className="sticky top-0 z-10 border-b border-rule header-blur">
@@ -66,27 +64,31 @@ export const MobileHeader = ({
     <header className="sticky top-0 z-10 border-b border-rule header-blur">
       <div className="flex items-center justify-between gap-3 px-4 py-3.5 lg:hidden">
         <Logo size="sm" />
-        <div
-          className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-[1.5px] border-rose bg-panel font-[family-name:var(--font-space-mono)] text-xs font-bold text-rose-deep transition-transform duration-200 hover:scale-105"
-          aria-label={`Profile: ${profile?.displayName ?? "User"}`}
-        >
-          {initials}
-        </div>
+        {profile ? (
+          <UserAvatar profile={profile} size="sm" className="transition-transform duration-200 hover:scale-105" />
+        ) : (
+          <div
+            className="flex h-9 w-9 items-center justify-center rounded-full border border-rose bg-panel font-[family-name:var(--font-space-mono)] text-xs font-bold text-rose-deep"
+            aria-hidden="true"
+          >
+            GA
+          </div>
+        )}
       </div>
 
       {title && (
-        <div className="animate-fade-in px-4 pb-3 lg:px-6 lg:pt-4">
+        <div className="animate-fade-in px-4 pb-4 lg:px-6 lg:pt-5">
           <h1 className="font-[family-name:var(--font-anton)] text-[clamp(26px,7vw,32px)] leading-none tracking-wide text-ink lg:text-4xl">
             {title}
           </h1>
           {subtitle && (
-            <p className="mt-1.5 text-[13px] leading-snug text-muted">{subtitle}</p>
+            <p className="mt-2 text-[13px] leading-snug text-muted">{subtitle}</p>
           )}
         </div>
       )}
 
       {showSearch && (
-        <div className="animate-fade-in px-4 pb-3 lg:px-6">
+        <div className="animate-fade-in px-4 pb-4 lg:px-6">
           <div className="relative">
             <svg
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"

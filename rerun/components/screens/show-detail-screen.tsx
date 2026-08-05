@@ -5,7 +5,8 @@ import Image from "next/image"
 import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
 import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
-import type { Show } from "@/lib/types"
+import type { Review, Show } from "@/lib/types"
+import { formatReviewDate, getEpisodeReview, getReviewLabel } from "@/lib/user-reviews"
 import { StarRating, getPosterClass } from "../ui"
 import { EpisodeStill } from "../episode-still"
 import { FilterPills } from "../filter-pills"
@@ -14,19 +15,25 @@ import { Skeleton } from "../skeleton"
 
 type ShowDetailScreenProps = {
   show: Show
+  reviews: Review[]
+  userInitials: string
   onBack: () => void
   onToggleLike: () => void
   onToggleWatchlist: () => void
   onLogEpisode: (season?: number, episode?: number) => void
   onUndoEpisode: (previousSeasonEpisodeCount?: number) => void
   onRate: (rating: number) => void
+  onWriteReview: () => void
+  onWriteEpisodeReview: (season: number, episode: number) => void
 }
 
 type EpisodeRowProps = EpisodeDisplay & {
   index: number
   isLatestLogged: boolean
+  hasReview: boolean
   onLog: () => void
   onUndo: () => void
+  onReview: () => void
 }
 
 const EpisodeRow = ({
@@ -37,8 +44,10 @@ const EpisodeRow = ({
   stillPath,
   index,
   isLatestLogged,
+  hasReview,
   onLog,
   onUndo,
+  onReview,
 }: EpisodeRowProps) => (
   <div
     className={`flex items-center gap-3 border-b border-rule py-3 last:border-b-0 animate-slide-in-left ${["stagger-1", "stagger-2", "stagger-3", "stagger-4", "stagger-5", "stagger-6"][Math.min(index, 5)]}`}
@@ -55,9 +64,22 @@ const EpisodeRow = ({
       <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
         S{season}E{episode}
         {watched && " · Watched"}
+        {hasReview && " · Reviewed"}
       </p>
       <p className="truncate text-sm text-ink">{title}</p>
     </div>
+    <button
+      type="button"
+      aria-label={hasReview ? `Edit review for ${title}` : `Review ${title}`}
+      onClick={onReview}
+      className={`pressable shrink-0 rounded-full px-2.5 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider ${
+        hasReview
+          ? "bg-rose/15 text-rose-deep"
+          : "border border-rule text-muted hover:border-rose/30 hover:bg-panel/40"
+      }`}
+    >
+      {hasReview ? "★" : "Review"}
+    </button>
     {!watched && (
       <button
         type="button"
@@ -83,12 +105,16 @@ const EpisodeRow = ({
 
 export const ShowDetailScreen = ({
   show: initialShow,
+  reviews,
+  userInitials,
   onBack,
   onToggleLike,
   onToggleWatchlist,
   onLogEpisode,
   onUndoEpisode,
   onRate,
+  onWriteReview,
+  onWriteEpisodeReview,
 }: ShowDetailScreenProps) => {
   const [show, setShow] = useState(initialShow)
   const [episodes, setEpisodes] = useState<EpisodeDisplay[]>([])
@@ -205,6 +231,8 @@ export const ShowDetailScreen = ({
   }
 
   const canUndo = (initialShow.currentEpisode ?? 0) > 0
+
+  const showReviews = reviews.filter((r) => r.tmdbId === initialShow.tmdbId)
 
   return (
     <div className="flex flex-col pb-8 lg:max-w-3xl">
@@ -388,6 +416,8 @@ export const ShowDetailScreen = ({
               options={seasonOptions}
               active={selectedSeasonLabel}
               onChange={(label) => setSelectedSeason(parseInt(label.slice(1), 10))}
+              compact
+              ariaLabel="Season filters"
             />
           </div>
         )}
@@ -415,8 +445,12 @@ export const ShowDetailScreen = ({
                   ep.season === (initialShow.currentSeason ?? 0) &&
                   ep.episode === (initialShow.currentEpisode ?? 0)
                 }
+                hasReview={Boolean(
+                  getEpisodeReview(reviews, initialShow.tmdbId, ep.season, ep.episode)
+                )}
                 onLog={() => onLogEpisode(ep.season, ep.episode)}
                 onUndo={handleUndoLastEpisode}
+                onReview={() => onWriteEpisodeReview(ep.season, ep.episode)}
               />
             ))}
           </div>
@@ -426,32 +460,52 @@ export const ShowDetailScreen = ({
       </section>
 
       <section className="border-t border-rule px-4 py-4 pb-10">
-        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-          Reviews
-        </h3>
-        <div className="mt-3 rounded-xl bg-card/50 p-4 transition-colors hover:bg-card/70">
-          <div className="flex items-center gap-2">
-            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-panel font-[family-name:var(--font-space-mono)] text-[10px] font-bold text-rose-deep">
-              GA
-            </div>
-            <div>
-              <p className="text-sm font-medium text-ink">You</p>
-              <p className="font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
-                {show.rating > 0 ? "Just now" : "No review yet"}
-              </p>
-            </div>
-          </div>
-          {show.rating > 0 && (
-            <div className="mt-2">
-              <StarRating rating={show.rating} />
-            </div>
-          )}
-          <p className="mt-2 text-[13px] leading-relaxed text-ink/80">
-            {show.rating > 0
-              ? "Really enjoying this one so far — great pacing and characters."
-              : "No review yet. Log an episode or rate this show to share your thoughts."}
-          </p>
+        <div className="flex items-center justify-between">
+          <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Reviews
+          </h3>
+          <button
+            type="button"
+            aria-label="Write a review for this show"
+            onClick={onWriteReview}
+            className="pressable rounded-full bg-ink px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-ink/90"
+          >
+            Write review
+          </button>
         </div>
+
+        {showReviews.length === 0 ? (
+          <p className="mt-3 rounded-xl bg-card/50 p-4 text-[13px] leading-relaxed text-muted">
+            No reviews yet. Rate this show or review a specific episode to share your thoughts.
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-3">
+            {showReviews.map((review) => (
+              <article
+                key={review.id}
+                className="rounded-xl bg-card/50 p-4 transition-colors hover:bg-card/70"
+              >
+                <div className="flex items-center gap-2">
+                  <div className="flex h-7 w-7 items-center justify-center rounded-full bg-panel font-[family-name:var(--font-space-mono)] text-[10px] font-bold text-rose-deep">
+                    {userInitials}
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-ink">You</p>
+                    <p className="font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
+                      {getReviewLabel(review)} · {formatReviewDate(review.date)}
+                    </p>
+                  </div>
+                </div>
+                <div className="mt-2">
+                  <StarRating rating={review.rating} />
+                </div>
+                {review.text && (
+                  <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{review.text}</p>
+                )}
+              </article>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   )

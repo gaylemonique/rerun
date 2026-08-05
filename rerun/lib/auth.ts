@@ -12,6 +12,7 @@ const mapProfileRow = (row: RerunProfileRow): UserProfile => ({
   favoriteGenres: (row.favorite_genres ?? []) as Genre[],
   bio: row.bio ?? undefined,
   memberSince: new Date(row.created_at).getFullYear().toString(),
+  avatarUrl: row.avatar_url ?? undefined,
 })
 
 export const getInitials = (profile: UserProfile) => {
@@ -114,6 +115,7 @@ export const completeProfileSetup = async (data: {
   displayName: string
   favoriteGenres: Genre[]
   bio?: string
+  avatarUrl?: string
 }): Promise<{ ok: true; profile: UserProfile } | { ok: false; error: string }> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -134,6 +136,7 @@ export const completeProfileSetup = async (data: {
       display_name: displayName,
       bio: data.bio?.trim() || null,
       favorite_genres: data.favoriteGenres,
+      avatar_url: data.avatarUrl ?? null,
     })
     .select("*")
     .single()

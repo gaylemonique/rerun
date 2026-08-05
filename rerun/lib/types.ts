@@ -52,12 +52,15 @@ export type Show = {
 export type Review = {
   id: string
   showId: string
+  tmdbId: number
   showTitle: string
   theme: PosterTheme
   rating: number
   text: string
   date: string
   likes: number
+  season?: number
+  episode?: number
 }
 
 export type ActivityItem = {
@@ -71,11 +74,37 @@ export type ActivityItem = {
   rating?: number
 }
 
+export type SocialActivityItem = ActivityItem & {
+  userId: string
+  username: string
+  displayName: string
+  updatedAt: string
+}
+
+export type PublicProfile = {
+  id: string
+  username: string
+  displayName: string
+  bio?: string
+  favoriteGenres: Genre[]
+  memberSince: string
+  avatarUrl?: string
+}
+
+export type FollowCounts = {
+  followers: number
+  following: number
+}
+
+export type UserSearchResult = PublicProfile & {
+  isFollowing: boolean
+}
+
 export type TabId = "discover" | "library" | "activity" | "profile"
 
 export type LibraryFilter = "all" | "watching" | "completed" | "liked" | "watchlist"
 
-export type GenreFilter = "All" | Genre | "2025"
+export type GenreFilter = "All" | Genre | "2026" | "2025"
 
 export type UserProfile = {
   id: string
@@ -85,6 +114,7 @@ export type UserProfile = {
   favoriteGenres: Genre[]
   bio?: string
   memberSince: string
+  avatarUrl?: string
 }
 
 export type OnboardingStep = "welcome" | "auth" | "profile-setup"

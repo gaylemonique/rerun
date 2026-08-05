@@ -1,8 +1,7 @@
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
-import { signOut } from "@/lib/auth"
-import type { UserProfile } from "@/lib/types"
+import { signOut, getInitials } from "@/lib/auth"
 import { AppShell } from "./app-shell"
 import { DesktopSidebar } from "./desktop-sidebar"
 import {
@@ -10,7 +9,7 @@ import {
   fetchLibraryShows,
   useDebouncedValue,
 } from "@/lib/tmdb/hooks"
-import type { GenreFilter, LibraryFilter, Show, TabId } from "@/lib/types"
+import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
   computeLogEpisodeUpdate,
@@ -23,15 +22,31 @@ import {
   type UserShowState,
   type UserShowStateUpdate,
 } from "@/lib/user-library"
-import { computeUserStats } from "@/lib/user-stats"
+import { computeLibraryFilterCounts, computeUserStats } from "@/lib/user-stats"
+import {
+  fetchFollowCounts,
+  fetchFollowingActivity,
+  fetchPublicProfile,
+} from "@/lib/social"
+import {
+  deleteReview,
+  fetchUserReviews,
+  getEpisodeReview,
+  getShowReview,
+  mergeReviewsWithShows,
+  saveReview,
+} from "@/lib/user-reviews"
 import { BottomNav } from "./bottom-nav"
 import { EditWatchlistSheet } from "./edit-watchlist-sheet"
 import { LogEpisodeSheet } from "./log-episode-sheet"
 import { ActivityScreen } from "./screens/activity-screen"
 import { DiscoverScreen } from "./screens/discover-screen"
+import { FindPeopleScreen } from "./screens/find-people-screen"
 import { LibraryScreen } from "./screens/library-screen"
 import { ProfileScreen } from "./screens/profile-screen"
+import { PublicProfileScreen } from "./screens/public-profile-screen"
 import { ShowDetailScreen } from "./screens/show-detail-screen"
+import { WriteReviewSheet } from "./write-review-sheet"
 
 const filterLibraryShows = (shows: Show[], filter: LibraryFilter, query: string) => {
   let result = shows.filter(
@@ -66,7 +81,12 @@ type RerunAppProps = {
   onSignOut: () => void
 }
 
-export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
+export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) => {
+  const [profile, setProfile] = useState(initialProfile)
+
+  useEffect(() => {
+    setProfile(initialProfile)
+  }, [initialProfile])
   const [activeTab, setActiveTab] = useState<TabId>("discover")
   const [selectedShow, setSelectedShow] = useState<Show | null>(null)
   const [logSheetOpen, setLogSheetOpen] = useState(false)
@@ -86,16 +106,53 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
   const [discoverError, setDiscoverError] = useState<string | null>(null)
 
   const [userStates, setUserStates] = useState<UserShowState[]>([])
+  const [reviews, setReviews] = useState<Review[]>([])
+  const [reviewSheet, setReviewSheet] = useState<{
+    show: Show
+    season?: number
+    episode?: number
+  } | null>(null)
+  const [findPeopleOpen, setFindPeopleOpen] = useState(false)
+  const [viewedProfile, setViewedProfile] = useState<PublicProfile | null>(null)
+  const [followCounts, setFollowCounts] = useState<FollowCounts>({
+    followers: 0,
+    following: 0,
+  })
+  const [followingFeed, setFollowingFeed] = useState<SocialActivityItem[]>([])
+  const [followingFeedLoading, setFollowingFeedLoading] = useState(false)
 
   const debouncedSearch = useDebouncedValue(discoverSearch)
 
+  const refreshFollowCounts = useCallback(async () => {
+    const counts = await fetchFollowCounts(profile.id)
+    setFollowCounts(counts)
+  }, [profile.id])
+
+  const refreshFollowingFeed = useCallback(async () => {
+    setFollowingFeedLoading(true)
+    const feed = await fetchFollowingActivity(fetchLibraryShows)
+    setFollowingFeed(feed)
+    setFollowingFeedLoading(false)
+  }, [])
+
   useEffect(() => {
     const loadStates = async () => {
-      const states = await fetchUserShowStates()
+      const [states, userReviews, counts] = await Promise.all([
+        fetchUserShowStates(),
+        fetchUserReviews(),
+        fetchFollowCounts(profile.id),
+      ])
       setUserStates(states)
+      setReviews(userReviews)
+      setFollowCounts(counts)
     }
     loadStates()
-  }, [])
+  }, [profile.id])
+
+  useEffect(() => {
+    if (activeTab !== "activity") return
+    refreshFollowingFeed()
+  }, [activeTab, refreshFollowingFeed])
 
   useEffect(() => {
     let cancelled = false
@@ -173,7 +230,20 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     [libraryShows]
   )
 
-  const userStats = useMemo(() => computeUserStats(libraryShows), [libraryShows])
+  const mergedReviews = useMemo(
+    () => mergeReviewsWithShows(reviews, libraryShows),
+    [reviews, libraryShows]
+  )
+
+  const userStats = useMemo(
+    () => computeUserStats(libraryShows, mergedReviews),
+    [libraryShows, mergedReviews]
+  )
+
+  const libraryFilterCounts = useMemo(
+    () => computeLibraryFilterCounts(libraryShows),
+    [libraryShows]
+  )
 
   const activityShows = useMemo(() => libraryShows, [libraryShows])
 
@@ -252,9 +322,104 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
   const handleRateShow = useCallback(
     (show: Show, rating: number) => {
       persistShowUpdate(show, { rating })
+
+      if (rating === 0) {
+        setReviews((prev) => {
+          const existing = getShowReview(prev, show.tmdbId)
+          if (existing) deleteReview(existing.id)
+          return prev.filter(
+            (r) => !(r.tmdbId === show.tmdbId && r.season == null && r.episode == null)
+          )
+        })
+        return
+      }
+
+      saveReview({ tmdbId: show.tmdbId, rating, text: "" }).then((saved) => {
+        if (!saved) return
+        setReviews((prev) => {
+          const existing = getShowReview(prev, show.tmdbId)
+          const text = existing?.text ?? ""
+          const without = prev.filter(
+            (r) => !(r.tmdbId === show.tmdbId && r.season == null && r.episode == null)
+          )
+          return [
+            { ...saved, text, showId: show.id, showTitle: show.title, theme: show.theme },
+            ...without,
+          ]
+        })
+      })
     },
     [persistShowUpdate]
   )
+
+  const handleOpenShowReview = useCallback((show: Show) => {
+    setReviewSheet({ show })
+  }, [])
+
+  const handleOpenEpisodeReview = useCallback((show: Show, season: number, episode: number) => {
+    setReviewSheet({ show, season, episode })
+  }, [])
+
+  const handleSaveReview = useCallback(
+    async (rating: number, text: string) => {
+      if (!reviewSheet) return
+
+      const { show, season, episode } = reviewSheet
+      const saved = await saveReview({
+        tmdbId: show.tmdbId,
+        rating,
+        text,
+        season,
+        episode,
+      })
+
+      if (!saved) return
+
+      const enriched = {
+        ...saved,
+        showId: show.id,
+        showTitle: show.title,
+        theme: show.theme,
+      }
+
+      setReviews((prev) => {
+        const without = prev.filter((r) => {
+          if (r.tmdbId !== show.tmdbId) return true
+          if (season != null && episode != null) {
+            return !(r.season === season && r.episode === episode)
+          }
+          return !(r.season == null && r.episode == null)
+        })
+        return [enriched, ...without]
+      })
+
+      if (season == null && episode == null) {
+        persistShowUpdate(show, { rating })
+      }
+    },
+    [reviewSheet, persistShowUpdate]
+  )
+
+  const handleDeleteReview = useCallback(async () => {
+    if (!reviewSheet) return
+
+    const { show, season, episode } = reviewSheet
+    const existing =
+      season != null && episode != null
+        ? getEpisodeReview(reviews, show.tmdbId, season, episode)
+        : getShowReview(reviews, show.tmdbId)
+
+    if (!existing) return
+
+    const deleted = await deleteReview(existing.id)
+    if (!deleted) return
+
+    setReviews((prev) => prev.filter((r) => r.id !== existing.id))
+
+    if (season == null && episode == null) {
+      persistShowUpdate(show, { rating: 0 })
+    }
+  }, [reviewSheet, reviews, persistShowUpdate])
 
   const handleLogSheetSelect = useCallback(
     (show: Show) => {
@@ -270,7 +435,52 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
 
   const handleTabChange = (tab: TabId) => {
     setSelectedShow(null)
+    setFindPeopleOpen(false)
+    setViewedProfile(null)
     setActiveTab(tab)
+  }
+
+  const handleOpenFindPeople = () => {
+    setSelectedShow(null)
+    setViewedProfile(null)
+    setFindPeopleOpen(true)
+  }
+
+  const handleViewProfile = async (target: PublicProfile | string) => {
+    setSelectedShow(null)
+    setFindPeopleOpen(false)
+
+    if (typeof target === "string") {
+      if (target === profile.id) {
+        setViewedProfile(null)
+        setActiveTab("profile")
+        return
+      }
+      const publicProfile = await fetchPublicProfile(target)
+      if (!publicProfile) return
+      setViewedProfile(publicProfile)
+      return
+    }
+
+    if (target.id === profile.id) {
+      setViewedProfile(null)
+      setActiveTab("profile")
+      return
+    }
+
+    setViewedProfile(target)
+  }
+
+  const handleCloseOverlay = () => {
+    setFindPeopleOpen(false)
+    setViewedProfile(null)
+  }
+
+  const handleFollowChange = () => {
+    refreshFollowCounts()
+    if (activeTab === "activity") {
+      refreshFollowingFeed()
+    }
   }
 
   const handleSignOut = async () => {
@@ -298,6 +508,7 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
         <LibraryScreen
           shows={filteredLibraryShows}
           stats={userStats}
+          filterCounts={libraryFilterCounts}
           loading={libraryLoading}
           activeFilter={libraryFilter}
           searchQuery={librarySearch}
@@ -308,19 +519,33 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
         />
       )}
       {activeTab === "activity" && (
-        <ActivityScreen shows={activityShows} profile={profile} />
+        <ActivityScreen
+          shows={activityShows}
+          reviews={mergedReviews}
+          profile={profile}
+          followingFeed={followingFeed}
+          followingLoading={followingFeedLoading}
+          onFindPeople={handleOpenFindPeople}
+          onViewProfile={handleViewProfile}
+        />
       )}
-            {activeTab === "profile" && (
-              <ProfileScreen
-                profile={profile}
-                libraryShows={libraryShows}
-                onShowPress={handleShowById}
-                onEditWatchlist={() => setWatchlistSheetOpen(true)}
-                onSignOut={handleSignOut}
-              />
-            )}
+      {activeTab === "profile" && (
+        <ProfileScreen
+          profile={profile}
+          libraryShows={libraryShows}
+          reviews={mergedReviews}
+          followCounts={followCounts}
+          onShowPress={handleShowById}
+          onEditWatchlist={() => setWatchlistSheetOpen(true)}
+          onFindPeople={handleOpenFindPeople}
+          onSignOut={handleSignOut}
+          onProfileUpdate={setProfile}
+        />
+      )}
     </div>
   )
+
+  const showSocialOverlay = findPeopleOpen || viewedProfile
 
   return (
     <AppShell
@@ -336,19 +561,44 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <div
           className={`scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 lg:pb-6 ${
-            selectedShow ? "hidden lg:block lg:max-w-[min(520px,42%)] lg:shrink-0 lg:border-r lg:border-rule" : ""
-          }`}
+            selectedShow && !showSocialOverlay ? "hidden lg:block lg:max-w-[min(520px,42%)] lg:shrink-0 lg:border-r lg:border-rule" : ""
+          } ${showSocialOverlay ? "hidden" : ""}`}
         >
           {tabContent}
         </div>
 
-        {selectedShow && (
+        {findPeopleOpen && (
+          <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
+            <FindPeopleScreen
+              profile={profile}
+              onBack={handleCloseOverlay}
+              onViewProfile={handleViewProfile}
+            />
+          </div>
+        )}
+
+        {viewedProfile && (
+          <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
+            <PublicProfileScreen
+              profile={profile}
+              viewedProfile={viewedProfile}
+              isOwnProfile={viewedProfile.id === profile.id}
+              onBack={handleCloseOverlay}
+              onShowPress={handleShowPress}
+              onFollowChange={handleFollowChange}
+            />
+          </div>
+        )}
+
+        {selectedShow && !showSocialOverlay && (
           <div
             key={selectedShow.id}
             className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6 lg:animate-fade-in"
           >
             <ShowDetailScreen
               show={selectedShow}
+              reviews={reviews.filter((r) => r.tmdbId === selectedShow.tmdbId)}
+              userInitials={getInitials(profile)}
               onBack={handleBack}
               onToggleLike={() => handleToggleLike(selectedShow)}
               onToggleWatchlist={() => handleToggleWatchlist(selectedShow)}
@@ -359,12 +609,16 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
                 handleUndoEpisode(selectedShow, previousSeasonEpisodeCount)
               }
               onRate={(rating) => handleRateShow(selectedShow, rating)}
+              onWriteReview={() => handleOpenShowReview(selectedShow)}
+              onWriteEpisodeReview={(season, episode) =>
+                handleOpenEpisodeReview(selectedShow, season, episode)
+              }
             />
           </div>
         )}
       </main>
 
-      {!selectedShow && (
+      {!selectedShow && !showSocialOverlay && (
         <BottomNav
           activeTab={activeTab}
           onTabChange={handleTabChange}
@@ -385,6 +639,28 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
         watchlistShows={watchlistShows}
         onShowPress={handleShowPress}
         onRemoveFromWatchlist={handleToggleWatchlist}
+      />
+
+      <WriteReviewSheet
+        open={reviewSheet !== null}
+        show={reviewSheet?.show ?? null}
+        season={reviewSheet?.season}
+        episode={reviewSheet?.episode}
+        existingReview={
+          reviewSheet
+            ? reviewSheet.season != null && reviewSheet.episode != null
+              ? getEpisodeReview(
+                  reviews,
+                  reviewSheet.show.tmdbId,
+                  reviewSheet.season,
+                  reviewSheet.episode
+                )
+              : getShowReview(reviews, reviewSheet.show.tmdbId)
+            : null
+        }
+        onClose={() => setReviewSheet(null)}
+        onSave={handleSaveReview}
+        onDelete={handleDeleteReview}
       />
     </AppShell>
   )

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { completeProfileSetup } from "@/lib/auth"
 import type { Genre, UserProfile } from "@/lib/types"
+import { AvatarPicker } from "../avatar-picker"
 import { AuthInput } from "./auth-input"
 
 const genreOptions: Genre[] = [
@@ -26,6 +27,8 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   const [displayName, setDisplayName] = useState("")
   const [bio, setBio] = useState("")
   const [favoriteGenres, setFavoriteGenres] = useState<Genre[]>([])
+  const [avatarUrl, setAvatarUrl] = useState<string | undefined>()
+  const [avatarError, setAvatarError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
 
@@ -70,6 +73,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
       displayName: displayName.trim(),
       favoriteGenres,
       bio,
+      avatarUrl,
     })
     setLoading(false)
 
@@ -114,12 +118,32 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
         {step === 1 ? (
           <div className="animate-slide-in-right">
             <div className="flex justify-center pb-6">
-              <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-rose bg-panel font-[family-name:var(--font-anton)] text-2xl text-rose-deep shadow-[0_4px_16px_rgba(169,110,123,0.15)] transition-transform duration-300">
-                {displayName.trim()
-                  ? displayName.trim().slice(0, 2).toUpperCase()
-                  : "?"}
-              </div>
+              <AvatarPicker
+                profile={{
+                  id: "setup",
+                  email: "",
+                  username: username.trim().toLowerCase(),
+                  displayName: displayName.trim() || "?",
+                  favoriteGenres: [],
+                  memberSince: new Date().getFullYear().toString(),
+                  avatarUrl,
+                }}
+                size="lg"
+                editable
+                persistProfile={false}
+                onAvatarChange={(url) => {
+                  setAvatarUrl(url)
+                  setAvatarError(null)
+                }}
+                onError={setAvatarError}
+              />
             </div>
+
+            {avatarError && (
+              <p className="mb-4 text-center text-[13px] text-rose-deep" role="alert">
+                {avatarError}
+              </p>
+            )}
 
             <div className="flex flex-col gap-4">
               <AuthInput

@@ -1,4 +1,5 @@
-import type { ActivityItem, Show } from "./types"
+import type { ActivityItem, LibraryFilter, Review, Show } from "./types"
+import { formatReviewDate, getReviewLabel } from "./user-reviews"
 
 export type UserStats = {
   inRotation: number
@@ -10,7 +11,30 @@ export type UserStats = {
   hoursWatched: number
 }
 
-export const computeUserStats = (shows: Show[]): UserStats => {
+export type LibraryFilterCounts = Record<LibraryFilter, number>
+
+const libraryShowBase = (shows: Show[]) =>
+  shows.filter(
+    (show) =>
+      show.status === "watching" ||
+      show.status === "completed" ||
+      show.liked ||
+      show.watchlist
+  )
+
+export const computeLibraryFilterCounts = (shows: Show[]): LibraryFilterCounts => {
+  const base = libraryShowBase(shows)
+
+  return {
+    all: base.length,
+    watching: base.filter((show) => show.status === "watching").length,
+    completed: base.filter((show) => show.status === "completed").length,
+    liked: base.filter((show) => show.liked).length,
+    watchlist: base.filter((show) => show.watchlist || show.status === "plan").length,
+  }
+}
+
+export const computeUserStats = (shows: Show[], reviews: Review[] = []): UserStats => {
   const watching = shows.filter((s) => s.status === "watching")
   const completed = shows.filter((s) => s.status === "completed")
   const episodesLogged = shows.reduce((total, show) => {
@@ -22,15 +46,36 @@ export const computeUserStats = (shows: Show[]): UserStats => {
     inRotation: watching.length,
     completed: completed.length,
     episodesLogged,
-    reviews: 0,
+    reviews: reviews.length,
     following: 0,
     followers: 0,
     hoursWatched: 0,
   }
 }
 
-export const buildActivityFeed = (shows: Show[]): ActivityItem[] => {
+export const buildActivityFeed = (shows: Show[], reviews: Review[] = []): ActivityItem[] => {
   const items: ActivityItem[] = []
+
+  for (const review of reviews) {
+    const show = shows.find((s) => s.tmdbId === review.tmdbId)
+    const label = getReviewLabel(review)
+    const detail = review.text
+      ? review.text.length > 60
+        ? `${review.text.slice(0, 60)}…`
+        : review.text
+      : `Rated ${review.rating} stars`
+
+    items.push({
+      id: review.id,
+      type: "reviewed",
+      showId: review.showId,
+      showTitle: review.showTitle || show?.title || "Unknown show",
+      theme: review.theme || show?.theme || "t1",
+      detail: review.season ? `${label} · ${detail}` : detail,
+      date: formatReviewDate(review.date),
+      rating: review.rating,
+    })
+  }
 
   for (const show of shows) {
     if (show.status === "watching" && show.currentSeason && show.currentEpisode) {

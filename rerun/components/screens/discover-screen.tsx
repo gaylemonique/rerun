@@ -1,6 +1,6 @@
 "use client"
 
-import { genreFilters } from "@/lib/constants"
+import { discoverFilterOptions } from "@/lib/constants"
 import type { GenreFilter, Show, UserProfile } from "@/lib/types"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
@@ -20,6 +20,31 @@ type DiscoverScreenProps = {
   onTrackShow: (show: Show) => void
 }
 
+const getEmptyMessage = (activeFilter: GenreFilter, hasSearch: boolean) => {
+  if (hasSearch) {
+    return {
+      title: "No shows match your search",
+      hint: "Try a different keyword or clear the search",
+    }
+  }
+
+  if (activeFilter === "All") {
+    return {
+      title: "Nothing trending right now",
+      hint: "Check back soon or try another genre",
+    }
+  }
+
+  const filterLabel =
+    discoverFilterOptions.find((option) => option.value === activeFilter)?.label ??
+    activeFilter
+
+  return {
+    title: `No ${filterLabel.toLowerCase()} shows found`,
+    hint: "Try another genre or search the catalog",
+  }
+}
+
 export const DiscoverScreen = ({
   shows,
   loading = false,
@@ -32,6 +57,19 @@ export const DiscoverScreen = ({
   onShowPress,
   onTrackShow,
 }: DiscoverScreenProps) => {
+  const hasSearch = searchQuery.trim().length > 0
+  const searchOverridesFilter = hasSearch && activeFilter !== "All"
+  const emptyMessage = getEmptyMessage(activeFilter, hasSearch)
+
+  const handleClearSearch = () => onSearchChange("")
+
+  const handleClearSearchKeyDown = (event: React.KeyboardEvent) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      handleClearSearch()
+    }
+  }
+
   return (
     <div className="flex flex-col">
       <MobileHeader
@@ -45,10 +83,30 @@ export const DiscoverScreen = ({
       />
 
       <FilterPills
-        options={genreFilters}
+        options={discoverFilterOptions}
         active={activeFilter}
         onChange={onFilterChange}
+        variant="olive"
+        ariaLabel="Genre filters"
       />
+
+      {searchOverridesFilter && (
+        <div className="mx-5 -mt-1 mb-1 flex items-center justify-between gap-3 rounded-xl border border-rule bg-panel/25 px-3 py-2.5 animate-fade-in">
+          <p className="text-[12px] leading-snug text-muted">
+            Search looks across all genres —{" "}
+            <span className="text-ink/80">{activeFilter}</span> filter is paused
+          </p>
+          <button
+            type="button"
+            onClick={handleClearSearch}
+            onKeyDown={handleClearSearchKeyDown}
+            className="pressable shrink-0 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep underline-offset-2 hover:underline"
+            aria-label="Clear search to apply genre filter"
+          >
+            Clear
+          </button>
+        </div>
+      )}
 
       {loading && <PosterGridSkeleton />}
 
@@ -75,8 +133,8 @@ export const DiscoverScreen = ({
 
       {!loading && !error && shows.length === 0 && (
         <div className="animate-fade-in px-4 py-16 text-center">
-          <p className="text-sm text-muted">No shows match your search.</p>
-          <p className="mt-1 text-[13px] text-muted/70">Try a different genre or keyword.</p>
+          <p className="text-sm text-muted">{emptyMessage.title}</p>
+          <p className="mt-1 text-[13px] text-muted/70">{emptyMessage.hint}</p>
         </div>
       )}
 

@@ -14,7 +14,8 @@ export const GENRE_TO_TMDB_ID: Partial<Record<GenreFilter, number>> = {
   Comedy: 35,
   "Sci-Fi": 10765,
   Crime: 80,
-  Horror: 9648,
+  Horror: 27,
+  Mystery: 9648,
 }
 
 export const mapTmdbGenreId = (genreIds: number[]): Genre => {
@@ -26,6 +27,7 @@ export const mapTmdbGenreId = (genreIds: number[]): Genre => {
 }
 
 export const mapGenreFilterToTmdbId = (filter: GenreFilter): number | null => {
-  if (filter === "All" || filter === "2025") return null
+  if (filter === "All") return null
+  if (/^\d{4}$/.test(filter)) return null
   return GENRE_TO_TMDB_ID[filter] ?? null
 }

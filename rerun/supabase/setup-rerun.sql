@@ -92,6 +92,63 @@ create trigger rerun_user_shows_updated_at
   before update on public.rerun_user_shows
   for each row execute function public.set_rerun_updated_at();
 
+-- Reviews for shows and individual episodes
+
+create table if not exists public.rerun_reviews (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  tmdb_id integer not null,
+  season integer,
+  episode integer,
+  rating numeric not null check (rating >= 1 and rating <= 5),
+  text text not null default '',
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  check (
+    (season is null and episode is null)
+    or (season is not null and episode is not null)
+  )
+);
+
+create unique index if not exists rerun_reviews_show_unique
+  on public.rerun_reviews (user_id, tmdb_id)
+  where season is null and episode is null;
+
+create unique index if not exists rerun_reviews_episode_unique
+  on public.rerun_reviews (user_id, tmdb_id, season, episode)
+  where season is not null and episode is not null;
+
+create index if not exists rerun_reviews_user_id_idx on public.rerun_reviews (user_id);
+create index if not exists rerun_reviews_tmdb_id_idx on public.rerun_reviews (tmdb_id);
+
+alter table public.rerun_reviews enable row level security;
+
+drop policy if exists "Users can view own rerun reviews" on public.rerun_reviews;
+create policy "Users can view own rerun reviews"
+  on public.rerun_reviews for select
+  using (auth.uid() = user_id);
+
+drop policy if exists "Users can insert own rerun reviews" on public.rerun_reviews;
+create policy "Users can insert own rerun reviews"
+  on public.rerun_reviews for insert
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can update own rerun reviews" on public.rerun_reviews;
+create policy "Users can update own rerun reviews"
+  on public.rerun_reviews for update
+  using (auth.uid() = user_id)
+  with check (auth.uid() = user_id);
+
+drop policy if exists "Users can delete own rerun reviews" on public.rerun_reviews;
+create policy "Users can delete own rerun reviews"
+  on public.rerun_reviews for delete
+  using (auth.uid() = user_id);
+
+drop trigger if exists rerun_reviews_updated_at on public.rerun_reviews;
+create trigger rerun_reviews_updated_at
+  before update on public.rerun_reviews
+  for each row execute function public.set_rerun_updated_at();
+
 create or replace function public.rerun_auto_confirm_user()
 returns trigger
 language plpgsql
@@ -110,3 +167,49 @@ create trigger rerun_auto_confirm_user
   before insert on auth.users
   for each row
   execute function public.rerun_auto_confirm_user();
+
+-- Social graph
+create table if not exists public.rerun_follows (
+  follower_id uuid not null references auth.users (id) on delete cascade,
+  following_id uuid not null references auth.users (id) on delete cascade,
+  created_at timestamptz not null default now(),
+  primary key (follower_id, following_id),
+  constraint rerun_follows_no_self_follow check (follower_id != following_id)
+);
+
+create index if not exists rerun_follows_follower_id_idx on public.rerun_follows (follower_id);
+create index if not exists rerun_follows_following_id_idx on public.rerun_follows (following_id);
+
+alter table public.rerun_follows enable row level security;
+
+drop policy if exists "Authenticated users can view follows" on public.rerun_follows;
+create policy "Authenticated users can view follows"
+  on public.rerun_follows for select
+  using (auth.uid() is not null);
+
+drop policy if exists "Users can follow others" on public.rerun_follows;
+create policy "Users can follow others"
+  on public.rerun_follows for insert
+  with check (auth.uid() = follower_id);
+
+drop policy if exists "Users can unfollow" on public.rerun_follows;
+create policy "Users can unfollow"
+  on public.rerun_follows for delete
+  using (auth.uid() = follower_id);
+
+drop policy if exists "Authenticated users can view all profiles" on public.rerun_profiles;
+create policy "Authenticated users can view all profiles"
+  on public.rerun_profiles for select
+  using (auth.uid() is not null);
+
+drop policy if exists "Users can view followed users shows" on public.rerun_user_shows;
+create policy "Users can view followed users shows"
+  on public.rerun_user_shows for select
+  using (
+    exists (
+      select 1
+      from public.rerun_follows
+      where follower_id = auth.uid()
+        and following_id = rerun_user_shows.user_id
+    )
+  );

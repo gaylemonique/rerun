@@ -1,8 +1,8 @@
 "use client"
 
-import { getInitials } from "@/lib/auth"
 import { navTabs } from "@/components/navigation-tabs"
 import type { TabId, UserProfile } from "@/lib/types"
+import { UserAvatar } from "./user-avatar"
 import { Logo } from "./ui"
 
 type DesktopSidebarProps = {
@@ -18,18 +18,11 @@ export const DesktopSidebar = ({
   onTabChange,
   onLogPress,
 }: DesktopSidebarProps) => {
-  const initials = getInitials(profile)
-
   return (
     <aside className="hidden h-full w-64 shrink-0 flex-col border-r border-rule bg-bg lg:flex">
       <div className="flex items-center justify-between px-6 py-5">
         <Logo />
-        <div
-          className="flex h-9 w-9 items-center justify-center rounded-full border-[1.5px] border-rose bg-panel font-[family-name:var(--font-space-mono)] text-[11px] font-bold text-rose-deep"
-          aria-label={`Profile: ${profile.displayName}`}
-        >
-          {initials}
-        </div>
+        <UserAvatar profile={profile} size="sm" />
       </div>
 
       <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Main navigation">

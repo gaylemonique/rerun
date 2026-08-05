@@ -17,6 +17,7 @@ export type Database = {
           display_name: string | null
           bio: string | null
           favorite_genres: string[]
+          avatar_url: string | null
           created_at: string
           updated_at: string
         }
@@ -27,6 +28,7 @@ export type Database = {
           display_name?: string | null
           bio?: string | null
           favorite_genres?: string[]
+          avatar_url?: string | null
           created_at?: string
           updated_at?: string
         }
@@ -37,6 +39,43 @@ export type Database = {
           display_name?: string | null
           bio?: string | null
           favorite_genres?: string[]
+          avatar_url?: string | null
+          created_at?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rerun_reviews: {
+        Row: {
+          id: string
+          user_id: string
+          tmdb_id: number
+          season: number | null
+          episode: number | null
+          rating: number
+          text: string
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          tmdb_id: number
+          season?: number | null
+          episode?: number | null
+          rating: number
+          text?: string
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          id?: string
+          user_id?: string
+          tmdb_id?: number
+          season?: number | null
+          episode?: number | null
+          rating?: number
+          text?: string
           created_at?: string
           updated_at?: string
         }
@@ -87,6 +126,24 @@ export type Database = {
           progress?: number | null
           created_at?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      rerun_follows: {
+        Row: {
+          follower_id: string
+          following_id: string
+          created_at: string
+        }
+        Insert: {
+          follower_id: string
+          following_id: string
+          created_at?: string
+        }
+        Update: {
+          follower_id?: string
+          following_id?: string
+          created_at?: string
         }
         Relationships: []
       }
