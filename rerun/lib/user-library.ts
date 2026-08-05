@@ -1,0 +1,94 @@
+import type { Show } from "@/lib/types"
+import { createClient } from "@/lib/supabase/client"
+import type { Database } from "@/lib/supabase/database.types"
+
+type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
+
+export type UserShowState = {
+  id: string
+  tmdbId: number
+  rating?: number
+  liked?: boolean
+  watched?: boolean
+  watchlist?: boolean
+  status?: Show["status"]
+  currentSeason?: number
+  currentEpisode?: number
+  progress?: number
+}
+
+const mapRow = (row: RerunUserShowRow): UserShowState => ({
+  id: `tmdb-${row.tmdb_id}`,
+  tmdbId: row.tmdb_id,
+  rating: row.rating ?? undefined,
+  liked: row.liked,
+  watched: row.watched,
+  watchlist: row.watchlist,
+  status: (row.status as Show["status"]) ?? undefined,
+  currentSeason: row.current_season ?? undefined,
+  currentEpisode: row.current_episode ?? undefined,
+  progress: row.progress ?? undefined,
+})
+
+export const fetchUserShowStates = async (): Promise<UserShowState[]> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { data, error } = await supabase
+    .from("rerun_user_shows")
+    .select("*")
+    .eq("user_id", user.id)
+    .order("updated_at", { ascending: false })
+
+  if (error || !data) return []
+  return data.map(mapRow)
+}
+
+export const saveUserShowState = async (update: UserShowState): Promise<UserShowState[]> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { error } = await supabase.from("rerun_user_shows").upsert(
+    {
+      user_id: user.id,
+      tmdb_id: update.tmdbId,
+      rating: update.rating ?? null,
+      liked: update.liked ?? false,
+      watched: update.watched ?? false,
+      watchlist: update.watchlist ?? false,
+      status: update.status ?? null,
+      current_season: update.currentSeason ?? null,
+      current_episode: update.currentEpisode ?? null,
+      progress: update.progress ?? null,
+    },
+    { onConflict: "user_id,tmdb_id" }
+  )
+
+  if (error) {
+    console.error("Failed to save show state:", error.message)
+  }
+
+  return fetchUserShowStates()
+}
+
+export const mergeUserState = (show: Show, states: UserShowState[]): Show => {
+  const state = states.find((s) => s.tmdbId === show.tmdbId)
+  if (!state) return show
+  return { ...show, ...state }
+}
+
+export const mergeUserStates = (shows: Show[], states: UserShowState[]): Show[] =>
+  shows.map((show) => mergeUserState(show, states))
+
+export const upsertUserShowState = (
+  states: UserShowState[],
+  update: UserShowState
+): UserShowState[] => {
+  const index = states.findIndex((s) => s.tmdbId === update.tmdbId)
+  if (index === -1) return [...states, update]
+  const next = [...states]
+  next[index] = { ...next[index], ...update }
+  return next
+}
