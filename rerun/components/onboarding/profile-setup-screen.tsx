@@ -1,0 +1,223 @@
+"use client"
+
+import { useState } from "react"
+import { completeProfileSetup } from "@/lib/auth"
+import type { Genre, UserProfile } from "@/lib/types"
+import { AuthInput } from "./auth-input"
+
+const genreOptions: Genre[] = [
+  "Drama",
+  "Comedy",
+  "Sci-Fi",
+  "Crime",
+  "Horror",
+  "Mystery",
+  "Thriller",
+  "Western",
+]
+
+type ProfileSetupScreenProps = {
+  onComplete: (profile: UserProfile) => void
+}
+
+export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
+  const [step, setStep] = useState<1 | 2>(1)
+  const [username, setUsername] = useState("")
+  const [displayName, setDisplayName] = useState("")
+  const [bio, setBio] = useState("")
+  const [favoriteGenres, setFavoriteGenres] = useState<Genre[]>([])
+  const [error, setError] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+
+  const handleToggleGenre = (genre: Genre) => {
+    setFavoriteGenres((prev) =>
+      prev.includes(genre)
+        ? prev.filter((g) => g !== genre)
+        : [...prev, genre]
+    )
+  }
+
+  const handleNext = () => {
+    setError(null)
+
+    if (!username.trim()) {
+      setError("Choose a username.")
+      return
+    }
+    if (!/^[a-z0-9._]+$/.test(username.trim().toLowerCase())) {
+      setError("Username can only use letters, numbers, dots, and underscores.")
+      return
+    }
+    if (!displayName.trim()) {
+      setError("Enter your display name.")
+      return
+    }
+
+    setStep(2)
+  }
+
+  const handleComplete = async () => {
+    setError(null)
+
+    if (favoriteGenres.length === 0) {
+      setError("Pick at least one favorite genre.")
+      return
+    }
+
+    setLoading(true)
+    const result = await completeProfileSetup({
+      username: username.trim().toLowerCase(),
+      displayName: displayName.trim(),
+      favoriteGenres,
+      bio,
+    })
+    setLoading(false)
+
+    if (!result.ok) {
+      setError(result.error)
+      return
+    }
+
+    onComplete(result.profile)
+  }
+
+  return (
+    <div className="flex h-full min-h-0 flex-col animate-fade-in">
+      <header className="header-blur border-b border-rule px-6 py-5">
+        <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
+          Step {step} of 2
+        </p>
+        <h1 className="mt-1 font-[family-name:var(--font-anton)] text-[clamp(24px,6vw,28px)] leading-tight tracking-wide text-ink">
+          {step === 1 ? "Set up your profile" : "What do you watch?"}
+        </h1>
+        <p className="mt-2 text-[13px] text-muted">
+          {step === 1
+            ? "This is how you'll appear on Rerun."
+            : "Pick genres you love — we'll tailor your discover feed."}
+        </p>
+
+        <div className="mt-4 flex gap-2">
+          <div
+            className={`h-1 flex-1 rounded-full transition-all duration-500 ${
+              step >= 1 ? "bg-rose-deep" : "bg-rule"
+            }`}
+          />
+          <div
+            className={`h-1 flex-1 rounded-full transition-all duration-500 ${
+              step >= 2 ? "bg-rose-deep" : "bg-rule"
+            }`}
+          />
+        </div>
+      </header>
+
+      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
+        {step === 1 ? (
+          <div className="animate-slide-in-right">
+            <div className="flex justify-center pb-6">
+              <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-rose bg-panel font-[family-name:var(--font-anton)] text-2xl text-rose-deep shadow-[0_4px_16px_rgba(169,110,123,0.15)] transition-transform duration-300">
+                {displayName.trim()
+                  ? displayName.trim().slice(0, 2).toUpperCase()
+                  : "?"}
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-4">
+              <AuthInput
+                id="username"
+                label="Username"
+                value={username}
+                placeholder="gabe.a"
+                autoComplete="username"
+                onChange={setUsername}
+              />
+              <AuthInput
+                id="display-name"
+                label="Display name"
+                value={displayName}
+                placeholder="Gabe Alvarez"
+                autoComplete="name"
+                onChange={setDisplayName}
+              />
+              <div>
+                <label
+                  htmlFor="bio"
+                  className="mb-1.5 block font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted"
+                >
+                  Bio <span className="normal-case tracking-normal">(optional)</span>
+                </label>
+                <textarea
+                  id="bio"
+                  value={bio}
+                  placeholder="What are you watching lately?"
+                  onChange={(e) => setBio(e.target.value)}
+                  rows={3}
+                  className="pressable w-full resize-none rounded-xl border border-rule bg-bg px-4 py-3 text-[15px] text-ink placeholder:text-muted/60 outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"
+                />
+              </div>
+            </div>
+          </div>
+        ) : (
+          <div className="flex animate-slide-in-right flex-wrap gap-2">
+            {genreOptions.map((genre) => {
+              const selected = favoriteGenres.includes(genre)
+              return (
+                <button
+                  key={genre}
+                  type="button"
+                  aria-pressed={selected}
+                  onClick={() => handleToggleGenre(genre)}
+                  className={`pressable rounded-2xl border px-4 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
+                    selected
+                      ? "border-olive bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.25)]"
+                      : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
+                  }`}
+                >
+                  {genre}
+                </button>
+              )
+            })}
+          </div>
+        )}
+
+        {error && (
+          <p
+            className="mt-4 animate-scale-in rounded-xl bg-card/80 px-4 py-2.5 text-[13px] text-rose-deep"
+            role="alert"
+          >
+            {error}
+          </p>
+        )}
+      </div>
+
+      <div className="border-t border-rule px-6 py-5">
+        {step === 1 ? (
+          <button
+            type="button"
+            onClick={handleNext}
+            className="pressable w-full rounded-full bg-ink py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-bg shadow-[0_4px_16px_rgba(59,44,48,0.2)] hover:bg-ink/90"
+          >
+            Continue
+          </button>
+        ) : (
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => setStep(1)}
+              className="pressable flex-1 rounded-full border border-rule py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-muted hover:border-rose/30 hover:bg-panel/40"
+            >
+              Back
+            </button>
+            <button
+              type="button"
+              disabled={loading}
+              onClick={handleComplete}
+              className="pressable flex-[2] rounded-full bg-olive py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-bg shadow-[0_4px_16px_rgba(101,105,55,0.25)] hover:bg-olive-deep disabled:opacity-50"
+            >
+              {loading ? "Saving..." : "Start watching"}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
