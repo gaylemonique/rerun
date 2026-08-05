@@ -1,0 +1,324 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f9f6f4;
+  --panel: #eacfd9;
+  --card: #f2cecd;
+  --rose: #ce8f9e;
+  --rose-deep: #a96e7b;
+  --olive: #818455;
+  --olive-deep: #656937;
+  --ink: #3b2c30;
+  --muted: #8f7680;
+  --rule: #e6d5d8;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-soft: cubic-bezier(0.4, 0, 0.2, 1);
+  --duration-fast: 150ms;
+  --duration-normal: 250ms;
+  --duration-slow: 400ms;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-bg: var(--bg);
+  --color-panel: var(--panel);
+  --color-card: var(--card);
+  --color-rose: var(--rose);
+  --color-rose-deep: var(--rose-deep);
+  --color-olive: var(--olive);
+  --color-olive-deep: var(--olive-deep);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-rule: var(--rule);
+  --font-sans: var(--font-inter);
+  --font-display: var(--font-anton);
+  --font-mono: var(--font-space-mono);
+}
+
+body {
+  background: #1a1517;
+  color: var(--ink);
+  font-family: var(--font-inter), system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Poster gradients ── */
+.poster-t1 {
+  background: linear-gradient(135deg, #9c6a76, #3b2c30);
+}
+.poster-t2 {
+  background: linear-gradient(135deg, var(--olive-deep), #454820);
+}
+.poster-t3 {
+  background: linear-gradient(135deg, var(--rose), #6d454f);
+}
+.poster-t4 {
+  background: linear-gradient(135deg, #b9a58e, #6b5b45);
+}
+.poster-t5 {
+  background: linear-gradient(135deg, #7c8a7a, #3f4a3d);
+}
+.poster-t6 {
+  background: linear-gradient(135deg, var(--rose-deep), #452c33);
+}
+.poster-t7 {
+  background: linear-gradient(135deg, #8a7a8f, #453b48);
+}
+.poster-t8 {
+  background: linear-gradient(135deg, var(--olive), #3d3f22);
+}
+.poster-t9 {
+  background: linear-gradient(135deg, #c99a86, #5a3c31);
+}
+.poster-t10 {
+  background: linear-gradient(135deg, #a3768a, #38222a);
+}
+.poster-t11 {
+  background: linear-gradient(135deg, #b08a5e, #4a3a24);
+}
+.poster-t12 {
+  background: linear-gradient(135deg, #6f8a86, #2f423f);
+}
+
+/* ── Scroll & safe area ── */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}
+
+.safe-bottom {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* ── Keyframes ── */
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes fade-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slide-down {
+  from {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+}
+
+@keyframes slide-in-right {
+  from {
+    opacity: 0;
+    transform: translateX(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes slide-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes scale-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes pulse-soft {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.5;
+  }
+}
+
+@keyframes float-gentle {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+/* ── Animation utilities ── */
+.animate-fade-in {
+  animation: fade-in var(--duration-normal) var(--ease-soft) both;
+}
+
+.animate-fade-out {
+  animation: fade-out var(--duration-normal) var(--ease-soft) both;
+}
+
+.animate-slide-up {
+  animation: slide-up var(--duration-slow) var(--ease-out-expo) both;
+}
+
+.animate-slide-down {
+  animation: slide-down var(--duration-normal) var(--ease-soft) both;
+}
+
+.animate-slide-in-right {
+  animation: slide-in-right var(--duration-slow) var(--ease-out-expo) both;
+}
+
+.animate-slide-in-left {
+  animation: slide-in-left var(--duration-normal) var(--ease-out-expo) both;
+}
+
+.animate-scale-in {
+  animation: scale-in var(--duration-normal) var(--ease-out-expo) both;
+}
+
+.animate-shimmer {
+  background: linear-gradient(
+    90deg,
+    var(--rule) 0%,
+    var(--panel) 50%,
+    var(--rule) 100%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s ease-in-out infinite;
+}
+
+.animate-pulse-soft {
+  animation: pulse-soft 1.8s ease-in-out infinite;
+}
+
+.animate-float-gentle {
+  animation: float-gentle 6s ease-in-out infinite;
+}
+
+.stagger-1 {
+  animation-delay: 40ms;
+}
+.stagger-2 {
+  animation-delay: 80ms;
+}
+.stagger-3 {
+  animation-delay: 120ms;
+}
+.stagger-4 {
+  animation-delay: 160ms;
+}
+.stagger-5 {
+  animation-delay: 200ms;
+}
+.stagger-6 {
+  animation-delay: 240ms;
+}
+
+/* ── Interactive primitives ── */
+.pressable {
+  transition:
+    transform var(--duration-fast) var(--ease-soft),
+    opacity var(--duration-fast) var(--ease-soft),
+    background-color var(--duration-normal) var(--ease-soft),
+    border-color var(--duration-normal) var(--ease-soft),
+    color var(--duration-normal) var(--ease-soft),
+    box-shadow var(--duration-normal) var(--ease-soft);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.pressable:disabled {
+  cursor: not-allowed;
+}
+
+.surface-lift {
+  transition:
+    transform var(--duration-normal) var(--ease-out-expo),
+    box-shadow var(--duration-normal) var(--ease-soft);
+}
+
+.surface-lift:active {
+  transform: scale(0.98);
+}
+
+.header-blur {
+  background: color-mix(in srgb, var(--bg) 92%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.sheet-handle {
+  width: 36px;
+  height: 4px;
+  border-radius: 9999px;
+  background: var(--rule);
+}
+
+.progress-fill {
+  transition: width var(--duration-slow) var(--ease-out-expo);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
