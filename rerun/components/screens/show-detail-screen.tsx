@@ -1,0 +1,286 @@
+"use client"
+
+import { useEffect, useState } from "react"
+import Image from "next/image"
+import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
+import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
+import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
+import type { Show } from "@/lib/types"
+import { StarRating, getPosterClass } from "../ui"
+import { EpisodeStill } from "../episode-still"
+import { MobileHeader } from "../mobile-header"
+import { Skeleton } from "../skeleton"
+
+type ShowDetailScreenProps = {
+  show: Show
+  onBack: () => void
+}
+
+const EpisodeRow = ({
+  season,
+  episode,
+  title,
+  watched,
+  stillPath,
+  index,
+}: EpisodeDisplay & { index: number }) => (
+  <div
+    className={`flex items-center gap-3 border-b border-rule py-3 last:border-b-0 animate-slide-in-left ${["stagger-1", "stagger-2", "stagger-3", "stagger-4", "stagger-5", "stagger-6"][Math.min(index, 5)]}`}
+  >
+    <div className="relative shrink-0">
+      <EpisodeStill title={title} stillPath={stillPath} />
+      {watched && (
+        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-olive-deep text-[9px] text-bg animate-scale-in">
+          ✓
+        </span>
+      )}
+    </div>
+    <div className="min-w-0 flex-1">
+      <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+        S{season}E{episode}
+        {watched && " · Watched"}
+      </p>
+      <p className="truncate text-sm text-ink">{title}</p>
+    </div>
+    {!watched && (
+      <button
+        type="button"
+        aria-label={`Log ${title}`}
+        className="pressable shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-olive-deep"
+      >
+        Log
+      </button>
+    )}
+  </div>
+)
+
+export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreenProps) => {
+  const [show, setShow] = useState(initialShow)
+  const [episodes, setEpisodes] = useState<EpisodeDisplay[]>([])
+  const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    let cancelled = false
+
+    const load = async () => {
+      setLoading(true)
+      try {
+        const detail = await fetchShowDetail(initialShow.tmdbId)
+        const seasonNumber =
+          initialShow.currentSeason ??
+          (detail.seasons > 0 ? detail.seasons : 1)
+
+        let seasonEpisodes: EpisodeDisplay[] = []
+        try {
+          seasonEpisodes = await fetchShowEpisodes(initialShow.tmdbId, seasonNumber)
+        } catch {
+          seasonEpisodes = []
+        }
+
+        if (cancelled) return
+
+        setShow({ ...detail, ...initialShow, seasons: detail.seasons, episodes: detail.episodes })
+        setEpisodes(seasonEpisodes.slice(-6))
+      } catch {
+        if (!cancelled) {
+          setShow(initialShow)
+          setEpisodes([])
+        }
+      } finally {
+        if (!cancelled) setLoading(false)
+      }
+    }
+
+    load()
+    return () => {
+      cancelled = true
+    }
+  }, [initialShow])
+
+  const backdropUrl = getBackdropUrl(show.backdropPath ?? show.posterPath)
+  const posterFallbackUrl = getPosterUrl(show.posterPath, "w780")
+
+  return (
+    <div className="flex flex-col">
+      <MobileHeader
+        showBack
+        title={show.title}
+        subtitle={`${show.genre} · ${show.year}`}
+        onBack={onBack}
+      />
+
+      <div className="animate-scale-in relative mx-4 mt-4 aspect-[16/9] overflow-hidden rounded-xl bg-panel shadow-[0_8px_24px_rgba(59,44,48,0.12)]">
+        {backdropUrl ? (
+          <Image
+            src={backdropUrl}
+            alt={show.title}
+            fill
+            sizes="390px"
+            className="object-cover"
+            priority
+          />
+        ) : posterFallbackUrl ? (
+          <Image
+            src={posterFallbackUrl}
+            alt={show.title}
+            fill
+            sizes="390px"
+            className="object-cover object-top"
+            priority
+          />
+        ) : (
+          <div
+            className={`absolute inset-0 ${getPosterClass(show.theme)}`}
+            aria-hidden="true"
+          />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-t from-[rgba(59,44,48,0.85)] via-[rgba(59,44,48,0.2)] to-transparent" />
+        <div className="absolute bottom-4 left-4 right-4">
+          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg/75">
+            {show.network} · {show.seasons} seasons · {show.episodes} eps
+          </p>
+          <h2 className="mt-1 font-[family-name:var(--font-anton)] text-[clamp(20px,5vw,28px)] tracking-wide text-bg">
+            {show.title}
+          </h2>
+        </div>
+      </div>
+
+      <div className="flex animate-fade-in items-center justify-between gap-4 px-4 py-4">
+        <div>
+          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+            Your rating
+          </p>
+          <div className="mt-1 flex items-center gap-2">
+            <StarRating rating={show.rating || 0} size="md" />
+            {show.rating > 0 && (
+              <span className="text-sm font-medium text-ink">{show.rating}</span>
+            )}
+          </div>
+        </div>
+        <div className="text-right">
+          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+            Avg rating
+          </p>
+          <div className="mt-1 flex items-center justify-end gap-2">
+            <StarRating rating={show.avgRating} size="md" />
+            <span className="text-sm font-medium text-ink">{show.avgRating}</span>
+          </div>
+        </div>
+      </div>
+
+      <div className="flex gap-2 px-4 pb-4">
+        <button
+          type="button"
+          className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
+            show.liked
+              ? "bg-rose-deep text-bg shadow-[0_2px_8px_rgba(169,110,123,0.3)]"
+              : "border border-rule text-muted hover:border-rose/30 hover:bg-panel/40"
+          }`}
+        >
+          ♥ {show.liked ? "Liked" : "Like"}
+        </button>
+        <button
+          type="button"
+          className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
+            show.watchlist
+              ? "bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.3)]"
+              : "border border-rule text-muted hover:border-olive/30 hover:bg-panel/40"
+          }`}
+        >
+          + Watchlist
+        </button>
+        <button
+          type="button"
+          className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-bg shadow-[0_2px_8px_rgba(59,44,48,0.2)] hover:bg-ink/90"
+        >
+          Log ep
+        </button>
+      </div>
+
+      {show.progress !== undefined && show.status === "watching" && (
+        <div className="mx-4 mb-4 animate-fade-in rounded-xl bg-panel/60 px-4 py-3">
+          <div className="flex items-center justify-between">
+            <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+              Progress
+            </p>
+            <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep">
+              S{show.currentSeason}E{show.currentEpisode}
+            </p>
+          </div>
+          <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-rule">
+            <div
+              className="progress-fill h-full rounded-full bg-rose-deep"
+              style={{ width: `${show.progress}%` }}
+            />
+          </div>
+        </div>
+      )}
+
+      <section className="animate-fade-in px-4 pb-4">
+        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+          Synopsis
+        </h3>
+        <p className="mt-2 text-[13px] leading-relaxed text-muted">{show.synopsis}</p>
+        <p className="mt-2 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+          Created by {show.creator}
+        </p>
+      </section>
+
+      <section className="border-t border-rule px-4 py-4">
+        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+          Recent Episodes
+        </h3>
+        {loading ? (
+          <div className="mt-3 space-y-3">
+            {Array.from({ length: 3 }).map((_, i) => (
+              <div key={i} className="flex items-center gap-3 py-2">
+                <Skeleton className="h-12 w-[72px] shrink-0 rounded" />
+                <div className="flex-1 space-y-2">
+                  <Skeleton className="h-3 w-16" />
+                  <Skeleton className="h-4 w-full" />
+                </div>
+              </div>
+            ))}
+          </div>
+        ) : episodes.length > 0 ? (
+          <div className="mt-2">
+            {episodes.map((ep, index) => (
+              <EpisodeRow key={`${ep.season}-${ep.episode}`} {...ep} index={index} />
+            ))}
+          </div>
+        ) : (
+          <p className="mt-3 text-sm text-muted">No episodes available.</p>
+        )}
+      </section>
+
+      <section className="border-t border-rule px-4 py-4 pb-8">
+        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+          Reviews
+        </h3>
+        <div className="mt-3 rounded-xl bg-card/50 p-4 transition-colors hover:bg-card/70">
+          <div className="flex items-center gap-2">
+            <div className="flex h-7 w-7 items-center justify-center rounded-full bg-panel font-[family-name:var(--font-space-mono)] text-[10px] font-bold text-rose-deep">
+              GA
+            </div>
+            <div>
+              <p className="text-sm font-medium text-ink">You</p>
+              <p className="font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
+                2h ago
+              </p>
+            </div>
+          </div>
+          {show.rating > 0 && (
+            <div className="mt-2">
+              <StarRating rating={show.rating} />
+            </div>
+          )}
+          <p className="mt-2 text-[13px] leading-relaxed text-ink/80">
+            {show.rating > 0
+              ? "Really enjoying this one so far — great pacing and characters."
+              : "No review yet. Log an episode or rate this show to share your thoughts."}
+          </p>
+        </div>
+      </section>
+    </div>
+  )
+}
