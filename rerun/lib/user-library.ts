@@ -45,6 +45,54 @@ export const fetchUserShowStates = async (): Promise<UserShowState[]> => {
   return data.map(mapRow)
 }
 
+export const buildMergedUserShowState = (
+  states: UserShowState[],
+  show: Pick<Show, "id" | "tmdbId">,
+  partial: Partial<UserShowState>
+): UserShowState => {
+  const existing = states.find((s) => s.tmdbId === show.tmdbId)
+
+  return {
+    id: show.id,
+    tmdbId: show.tmdbId,
+    rating: partial.rating !== undefined ? partial.rating : existing?.rating,
+    liked: partial.liked !== undefined ? partial.liked : (existing?.liked ?? false),
+    watched: partial.watched !== undefined ? partial.watched : (existing?.watched ?? false),
+    watchlist:
+      partial.watchlist !== undefined ? partial.watchlist : (existing?.watchlist ?? false),
+    status: partial.status !== undefined ? partial.status : existing?.status,
+    currentSeason:
+      partial.currentSeason !== undefined ? partial.currentSeason : existing?.currentSeason,
+    currentEpisode:
+      partial.currentEpisode !== undefined ? partial.currentEpisode : existing?.currentEpisode,
+    progress: partial.progress !== undefined ? partial.progress : existing?.progress,
+  }
+}
+
+export const computeLogEpisodeUpdate = (
+  show: Show,
+  season?: number,
+  episode?: number
+): Partial<UserShowState> => {
+  const nextSeason = season ?? show.currentSeason ?? 1
+  const nextEpisode = episode ?? (show.currentEpisode ?? 0) + 1
+  const totalEpisodes = Math.max(show.episodes, 1)
+  const epsPerSeason =
+    show.seasons > 0 ? Math.max(show.episodes / show.seasons, 1) : totalEpisodes
+  const watchedApprox = (nextSeason - 1) * epsPerSeason + nextEpisode
+  const progress = Math.min(100, Math.round((watchedApprox / totalEpisodes) * 100))
+  const completed = watchedApprox >= totalEpisodes
+
+  return {
+    status: completed ? "completed" : "watching",
+    currentSeason: nextSeason,
+    currentEpisode: nextEpisode,
+    progress,
+    watched: completed ? true : show.watched,
+    watchlist: show.watchlist ?? false,
+  }
+}
+
 export const saveUserShowState = async (update: UserShowState): Promise<UserShowState[]> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()

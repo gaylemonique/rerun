@@ -27,8 +27,6 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
-  userScalable: false,
   themeColor: "#f9f6f4",
 }
 
@@ -38,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${anton.variable} ${spaceMono.variable} h-full`}
     >
-      <body className="min-h-full flex items-start justify-center bg-[#1a1517] py-0 sm:py-8">
+      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-[#1a1517] py-0 sm:items-center sm:py-8">
         {children}
       </body>
     </html>

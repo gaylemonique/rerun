@@ -11,6 +11,8 @@ import {
 } from "@/lib/tmdb/hooks"
 import type { GenreFilter, LibraryFilter, Show, TabId } from "@/lib/types"
 import {
+  buildMergedUserShowState,
+  computeLogEpisodeUpdate,
   fetchUserShowStates,
   mergeUserState,
   mergeUserStates,
@@ -72,6 +74,7 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
   const [librarySearch, setLibrarySearch] = useState("")
 
   const [discoverShows, setDiscoverShows] = useState<Show[]>([])
+  const [rawDiscoverShows, setRawDiscoverShows] = useState<Show[]>([])
   const [libraryShows, setLibraryShows] = useState<Show[]>([])
   const [discoverLoading, setDiscoverLoading] = useState(true)
   const [libraryLoading, setLibraryLoading] = useState(true)
@@ -98,14 +101,14 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
       try {
         const shows = await fetchDiscoverShows(discoverFilter, debouncedSearch)
         if (!cancelled) {
-          setDiscoverShows(mergeUserStates(shows, userStates))
+          setRawDiscoverShows(shows)
         }
       } catch (error) {
         if (!cancelled) {
           setDiscoverError(
             error instanceof Error ? error.message : "Failed to load shows"
           )
-          setDiscoverShows([])
+          setRawDiscoverShows([])
         }
       } finally {
         if (!cancelled) setDiscoverLoading(false)
@@ -116,7 +119,11 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     return () => {
       cancelled = true
     }
-  }, [discoverFilter, debouncedSearch, userStates])
+  }, [discoverFilter, debouncedSearch])
+
+  useEffect(() => {
+    setDiscoverShows(mergeUserStates(rawDiscoverShows, userStates))
+  }, [rawDiscoverShows, userStates])
 
   useEffect(() => {
     let cancelled = false
@@ -169,16 +176,71 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     if (show) setSelectedShow(show)
   }
 
-  const handleTrackShow = useCallback((show: Show) => {
-    const update: UserShowState = {
-      id: show.id,
-      tmdbId: show.tmdbId,
-      watchlist: true,
-      status: "plan",
-    }
-    setUserStates((prev) => upsertUserShowState(prev, update))
-    saveUserShowState(update).then(setUserStates)
+  const persistShowUpdate = useCallback((show: Show, partial: Partial<UserShowState>) => {
+    setUserStates((prev) => {
+      const merged = buildMergedUserShowState(prev, show, partial)
+      const mergedShow = { ...show, ...merged }
+
+      setSelectedShow((current) => (current?.tmdbId === show.tmdbId ? mergedShow : current))
+      saveUserShowState(merged).then(setUserStates)
+
+      return upsertUserShowState(prev, merged)
+    })
   }, [])
+
+  const handleTrackShow = useCallback(
+    (show: Show) => {
+      persistShowUpdate(show, { watchlist: true, status: "plan" })
+    },
+    [persistShowUpdate]
+  )
+
+  const handleToggleLike = useCallback(
+    (show: Show) => {
+      persistShowUpdate(show, { liked: !show.liked })
+    },
+    [persistShowUpdate]
+  )
+
+  const handleToggleWatchlist = useCallback(
+    (show: Show) => {
+      const nextWatchlist = !show.watchlist
+      const partial: Partial<UserShowState> = { watchlist: nextWatchlist }
+
+      if (nextWatchlist && show.status !== "watching" && show.status !== "completed") {
+        partial.status = "plan"
+      }
+
+      if (!nextWatchlist && show.status === "plan") {
+        partial.status = undefined
+      }
+
+      persistShowUpdate(show, partial)
+    },
+    [persistShowUpdate]
+  )
+
+  const handleLogEpisode = useCallback(
+    (show: Show, season?: number, episode?: number) => {
+      persistShowUpdate(show, computeLogEpisodeUpdate(show, season, episode))
+    },
+    [persistShowUpdate]
+  )
+
+  const handleRateShow = useCallback(
+    (show: Show, rating: number) => {
+      persistShowUpdate(show, { rating })
+    },
+    [persistShowUpdate]
+  )
+
+  const handleLogSheetSelect = useCallback(
+    (show: Show) => {
+      handleLogEpisode(show)
+      setLogSheetOpen(false)
+    },
+    [handleLogEpisode]
+  )
 
   const handleBack = () => {
     setSelectedShow(null)
@@ -197,10 +259,19 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
   return (
     <MobileShell>
 
-      <main className="scrollbar-hide flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain pb-20">
+      <main className="scrollbar-hide flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pb-24">
         {selectedShow ? (
-          <div key={selectedShow.id} className="animate-slide-in-right">
-            <ShowDetailScreen show={selectedShow} onBack={handleBack} />
+          <div key={selectedShow.id} className="animate-slide-in-right min-h-0">
+            <ShowDetailScreen
+              show={selectedShow}
+              onBack={handleBack}
+              onToggleLike={() => handleToggleLike(selectedShow)}
+              onToggleWatchlist={() => handleToggleWatchlist(selectedShow)}
+              onLogEpisode={(season, episode) =>
+                handleLogEpisode(selectedShow, season, episode)
+              }
+              onRate={(rating) => handleRateShow(selectedShow, rating)}
+            />
           </div>
         ) : (
           <div key={activeTab} className="animate-fade-in">
@@ -257,7 +328,7 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
       <LogEpisodeSheet
         open={logSheetOpen}
         onClose={() => setLogSheetOpen(false)}
-        onSelectShow={handleShowPress}
+        onSelectShow={handleLogSheetSelect}
         watchingShows={watchingShows}
       />
     </MobileShell>

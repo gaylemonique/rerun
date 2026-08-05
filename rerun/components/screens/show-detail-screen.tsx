@@ -14,6 +14,15 @@ import { Skeleton } from "../skeleton"
 type ShowDetailScreenProps = {
   show: Show
   onBack: () => void
+  onToggleLike: () => void
+  onToggleWatchlist: () => void
+  onLogEpisode: (season?: number, episode?: number) => void
+  onRate: (rating: number) => void
+}
+
+type EpisodeRowProps = EpisodeDisplay & {
+  index: number
+  onLog: () => void
 }
 
 const EpisodeRow = ({
@@ -23,7 +32,8 @@ const EpisodeRow = ({
   watched,
   stillPath,
   index,
-}: EpisodeDisplay & { index: number }) => (
+  onLog,
+}: EpisodeRowProps) => (
   <div
     className={`flex items-center gap-3 border-b border-rule py-3 last:border-b-0 animate-slide-in-left ${["stagger-1", "stagger-2", "stagger-3", "stagger-4", "stagger-5", "stagger-6"][Math.min(index, 5)]}`}
   >
@@ -46,6 +56,7 @@ const EpisodeRow = ({
       <button
         type="button"
         aria-label={`Log ${title}`}
+        onClick={onLog}
         className="pressable shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-olive-deep"
       >
         Log
@@ -54,10 +65,21 @@ const EpisodeRow = ({
   </div>
 )
 
-export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreenProps) => {
+export const ShowDetailScreen = ({
+  show: initialShow,
+  onBack,
+  onToggleLike,
+  onToggleWatchlist,
+  onLogEpisode,
+  onRate,
+}: ShowDetailScreenProps) => {
   const [show, setShow] = useState(initialShow)
   const [episodes, setEpisodes] = useState<EpisodeDisplay[]>([])
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    setShow((prev) => ({ ...prev, ...initialShow }))
+  }, [initialShow])
 
   useEffect(() => {
     let cancelled = false
@@ -79,8 +101,18 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
 
         if (cancelled) return
 
+        const currentSeason = initialShow.currentSeason ?? seasonNumber
+        const currentEpisode = initialShow.currentEpisode ?? 0
+
         setShow({ ...detail, ...initialShow, seasons: detail.seasons, episodes: detail.episodes })
-        setEpisodes(seasonEpisodes.slice(-6))
+        setEpisodes(
+          seasonEpisodes.slice(-6).map((episode) => ({
+            ...episode,
+            watched:
+              episode.season < currentSeason ||
+              (episode.season === currentSeason && episode.episode <= currentEpisode),
+          }))
+        )
       } catch {
         if (!cancelled) {
           setShow(initialShow)
@@ -95,13 +127,18 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
     return () => {
       cancelled = true
     }
-  }, [initialShow])
+  }, [initialShow.tmdbId, initialShow.currentSeason, initialShow.currentEpisode])
 
   const backdropUrl = getBackdropUrl(show.backdropPath ?? show.posterPath)
   const posterFallbackUrl = getPosterUrl(show.posterPath, "w780")
+  const isOnWatchlist = show.watchlist || show.status === "plan"
+
+  const handleLogNextEpisode = () => {
+    onLogEpisode()
+  }
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col pb-8">
       <MobileHeader
         showBack
         title={show.title}
@@ -115,7 +152,7 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
             src={backdropUrl}
             alt={show.title}
             fill
-            sizes="390px"
+            sizes="(max-width: 430px) 100vw, 430px"
             className="object-cover"
             priority
           />
@@ -124,7 +161,7 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
             src={posterFallbackUrl}
             alt={show.title}
             fill
-            sizes="390px"
+            sizes="(max-width: 430px) 100vw, 430px"
             className="object-cover object-top"
             priority
           />
@@ -151,7 +188,12 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
             Your rating
           </p>
           <div className="mt-1 flex items-center gap-2">
-            <StarRating rating={show.rating || 0} size="md" />
+            <StarRating
+              rating={show.rating || 0}
+              size="md"
+              interactive
+              onChange={onRate}
+            />
             {show.rating > 0 && (
               <span className="text-sm font-medium text-ink">{show.rating}</span>
             )}
@@ -171,6 +213,9 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
       <div className="flex gap-2 px-4 pb-4">
         <button
           type="button"
+          aria-label={show.liked ? "Unlike show" : "Like show"}
+          aria-pressed={show.liked}
+          onClick={onToggleLike}
           className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
             show.liked
               ? "bg-rose-deep text-bg shadow-[0_2px_8px_rgba(169,110,123,0.3)]"
@@ -181,16 +226,21 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
         </button>
         <button
           type="button"
+          aria-label={isOnWatchlist ? "Remove from watchlist" : "Add to watchlist"}
+          aria-pressed={isOnWatchlist}
+          onClick={onToggleWatchlist}
           className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
-            show.watchlist
+            isOnWatchlist
               ? "bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.3)]"
               : "border border-rule text-muted hover:border-olive/30 hover:bg-panel/40"
           }`}
         >
-          + Watchlist
+          {isOnWatchlist ? "✓ Watchlist" : "+ Watchlist"}
         </button>
         <button
           type="button"
+          aria-label="Log next episode"
+          onClick={handleLogNextEpisode}
           className="pressable flex flex-1 items-center justify-center gap-1.5 rounded-full bg-ink py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-bg shadow-[0_2px_8px_rgba(59,44,48,0.2)] hover:bg-ink/90"
         >
           Log ep
@@ -245,7 +295,12 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
         ) : episodes.length > 0 ? (
           <div className="mt-2">
             {episodes.map((ep, index) => (
-              <EpisodeRow key={`${ep.season}-${ep.episode}`} {...ep} index={index} />
+              <EpisodeRow
+                key={`${ep.season}-${ep.episode}`}
+                {...ep}
+                index={index}
+                onLog={() => onLogEpisode(ep.season, ep.episode)}
+              />
             ))}
           </div>
         ) : (
@@ -253,7 +308,7 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
         )}
       </section>
 
-      <section className="border-t border-rule px-4 py-4 pb-8">
+      <section className="border-t border-rule px-4 py-4 pb-10">
         <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
           Reviews
         </h3>
@@ -265,7 +320,7 @@ export const ShowDetailScreen = ({ show: initialShow, onBack }: ShowDetailScreen
             <div>
               <p className="text-sm font-medium text-ink">You</p>
               <p className="font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
-                2h ago
+                {show.rating > 0 ? "Just now" : "No review yet"}
               </p>
             </div>
           </div>

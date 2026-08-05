@@ -40,18 +40,63 @@ export const StarRating = ({
   rating,
   max = 5,
   size = "sm",
+  interactive = false,
+  onChange,
 }: {
   rating: number
   max?: number
   size?: "sm" | "md"
+  interactive?: boolean
+  onChange?: (rating: number) => void
 }) => {
   const starSize = size === "md" ? "text-base" : "text-xs"
 
+  const handleStarClick = (value: number) => {
+    if (!interactive || !onChange) return
+    onChange(rating === value ? 0 : value)
+  }
+
+  const handleStarKeyDown = (event: React.KeyboardEvent, value: number) => {
+    if (!interactive || !onChange) return
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault()
+      handleStarClick(value)
+    }
+  }
+
   return (
-    <div className={`flex gap-0.5 ${starSize}`} aria-label={`${rating} out of ${max} stars`}>
+    <div
+      className={`flex gap-0.5 ${starSize}`}
+      aria-label={`${rating} out of ${max} stars`}
+      role={interactive ? "radiogroup" : undefined}
+    >
       {Array.from({ length: max }).map((_, i) => {
-        const filled = rating >= i + 1
-        const half = !filled && rating >= i + 0.5
+        const value = i + 1
+        const filled = rating >= value
+        const half = !filled && rating >= value - 0.5
+
+        if (interactive) {
+          return (
+            <button
+              key={i}
+              type="button"
+              role="radio"
+              aria-checked={filled}
+              aria-label={`${value} star${value === 1 ? "" : "s"}`}
+              onClick={() => handleStarClick(value)}
+              onKeyDown={(event) => handleStarKeyDown(event, value)}
+              className={`pressable leading-none ${
+                filled
+                  ? "text-rose-deep"
+                  : half
+                    ? "text-rose-deep/60"
+                    : "text-rule hover:text-rose/70"
+              }`}
+            >
+              ★
+            </button>
+          )
+        }
 
         return (
           <span
