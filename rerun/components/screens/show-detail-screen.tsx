@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useEffect, useMemo, useState } from "react"
 import Image from "next/image"
 import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
@@ -8,6 +8,7 @@ import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
 import type { Show } from "@/lib/types"
 import { StarRating, getPosterClass } from "../ui"
 import { EpisodeStill } from "../episode-still"
+import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
 import { Skeleton } from "../skeleton"
 
@@ -75,38 +76,65 @@ export const ShowDetailScreen = ({
 }: ShowDetailScreenProps) => {
   const [show, setShow] = useState(initialShow)
   const [episodes, setEpisodes] = useState<EpisodeDisplay[]>([])
-  const [loading, setLoading] = useState(true)
+  const [detailLoading, setDetailLoading] = useState(true)
+  const [episodesLoading, setEpisodesLoading] = useState(true)
+  const [selectedSeason, setSelectedSeason] = useState(
+    () => initialShow.currentSeason ?? 1
+  )
+
+  const seasonOptions = useMemo(() => {
+    const count = Math.max(show.seasons, 1)
+    return Array.from({ length: count }, (_, index) => `S${index + 1}`)
+  }, [show.seasons])
+
+  const selectedSeasonLabel = `S${selectedSeason}`
 
   useEffect(() => {
     setShow((prev) => ({ ...prev, ...initialShow }))
   }, [initialShow])
 
   useEffect(() => {
+    if (initialShow.currentSeason) {
+      setSelectedSeason(initialShow.currentSeason)
+    }
+  }, [initialShow.tmdbId, initialShow.currentSeason])
+
+  useEffect(() => {
     let cancelled = false
 
-    const load = async () => {
-      setLoading(true)
+    const loadDetail = async () => {
+      setDetailLoading(true)
       try {
         const detail = await fetchShowDetail(initialShow.tmdbId)
-        const seasonNumber =
-          initialShow.currentSeason ??
-          (detail.seasons > 0 ? detail.seasons : 1)
+        if (cancelled) return
+        setShow({ ...detail, ...initialShow, seasons: detail.seasons, episodes: detail.episodes })
+      } catch {
+        if (!cancelled) setShow(initialShow)
+      } finally {
+        if (!cancelled) setDetailLoading(false)
+      }
+    }
 
-        let seasonEpisodes: EpisodeDisplay[] = []
-        try {
-          seasonEpisodes = await fetchShowEpisodes(initialShow.tmdbId, seasonNumber)
-        } catch {
-          seasonEpisodes = []
-        }
+    loadDetail()
+    return () => {
+      cancelled = true
+    }
+  }, [initialShow.tmdbId])
 
+  useEffect(() => {
+    let cancelled = false
+
+    const loadEpisodes = async () => {
+      setEpisodesLoading(true)
+      try {
+        const seasonEpisodes = await fetchShowEpisodes(initialShow.tmdbId, selectedSeason)
         if (cancelled) return
 
-        const currentSeason = initialShow.currentSeason ?? seasonNumber
+        const currentSeason = initialShow.currentSeason ?? 0
         const currentEpisode = initialShow.currentEpisode ?? 0
 
-        setShow({ ...detail, ...initialShow, seasons: detail.seasons, episodes: detail.episodes })
         setEpisodes(
-          seasonEpisodes.slice(-6).map((episode) => ({
+          seasonEpisodes.map((episode) => ({
             ...episode,
             watched:
               episode.season < currentSeason ||
@@ -114,20 +142,22 @@ export const ShowDetailScreen = ({
           }))
         )
       } catch {
-        if (!cancelled) {
-          setShow(initialShow)
-          setEpisodes([])
-        }
+        if (!cancelled) setEpisodes([])
       } finally {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setEpisodesLoading(false)
       }
     }
 
-    load()
+    loadEpisodes()
     return () => {
       cancelled = true
     }
-  }, [initialShow.tmdbId, initialShow.currentSeason, initialShow.currentEpisode])
+  }, [
+    initialShow.tmdbId,
+    initialShow.currentSeason,
+    initialShow.currentEpisode,
+    selectedSeason,
+  ])
 
   const backdropUrl = getBackdropUrl(show.backdropPath ?? show.posterPath)
   const posterFallbackUrl = getPosterUrl(show.posterPath, "w780")
@@ -276,13 +306,31 @@ export const ShowDetailScreen = ({
         </p>
       </section>
 
-      <section className="border-t border-rule px-4 py-4">
-        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-          Recent Episodes
-        </h3>
-        {loading ? (
-          <div className="mt-3 space-y-3">
-            {Array.from({ length: 3 }).map((_, i) => (
+      <section className="border-t border-rule py-4">
+        <div className="px-4">
+          <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Episodes
+          </h3>
+          {!episodesLoading && episodes.length > 0 && (
+            <p className="mt-1 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+              {episodes.length} episode{episodes.length === 1 ? "" : "s"} · Season {selectedSeason}
+            </p>
+          )}
+        </div>
+
+        {show.seasons > 1 && (
+          <div className="mt-3">
+            <FilterPills
+              options={seasonOptions}
+              active={selectedSeasonLabel}
+              onChange={(label) => setSelectedSeason(parseInt(label.slice(1), 10))}
+            />
+          </div>
+        )}
+
+        {detailLoading || episodesLoading ? (
+          <div className="mt-3 space-y-3 px-4">
+            {Array.from({ length: 6 }).map((_, i) => (
               <div key={i} className="flex items-center gap-3 py-2">
                 <Skeleton className="h-12 w-[72px] shrink-0 rounded" />
                 <div className="flex-1 space-y-2">
@@ -293,7 +341,7 @@ export const ShowDetailScreen = ({
             ))}
           </div>
         ) : episodes.length > 0 ? (
-          <div className="mt-2">
+          <div className="mt-2 px-4">
             {episodes.map((ep, index) => (
               <EpisodeRow
                 key={`${ep.season}-${ep.episode}`}
@@ -304,7 +352,7 @@ export const ShowDetailScreen = ({
             ))}
           </div>
         ) : (
-          <p className="mt-3 text-sm text-muted">No episodes available.</p>
+          <p className="mt-3 px-4 text-sm text-muted">No episodes available for this season.</p>
         )}
       </section>
 
