@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rerun — My Shows</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg: #F9F6F4; --panel: #EACFD9; --card: #F2CECD;
+    --rose: #CE8F9E; --rose-deep: #a96e7b; --olive: #818455; --olive-deep: #656937;
+    --ink: #3B2C30; --muted: #8f7680; --rule: #e6d5d8;
+    --font-display: 'Anton', sans-serif; --font-body: 'Inter', sans-serif; --font-mono: 'Space Mono', monospace;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  body{background: var(--bg); color: var(--ink); font-family: var(--font-body); -webkit-font-smoothing: antialiased;}
+  a{color:inherit; text-decoration:none;}
+  .wrap{max-width: 1100px; margin: 0 auto; padding: 0 28px;}
+
+  header{border-bottom: 1px solid var(--rule); background: var(--bg); position: sticky; top:0; z-index: 10;}
+  .header-row{display:flex; align-items:center; justify-content:space-between; gap: 32px; padding: 18px 0;}
+  .logo{font-family: var(--font-display); font-size: 26px; letter-spacing: 0.5px; display:flex; align-items:center; gap: 9px;}
+  .logo .dot{width: 9px; height: 9px; border-radius: 50%; background: var(--rose-deep);}
+  nav{display:flex; gap: 6px;}
+  nav a{font-family: var(--font-mono); font-size: 12px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); padding: 8px 14px; border-radius: 20px;}
+  nav a.active{background: var(--card); color: var(--rose-deep); font-weight: 700;}
+  nav a:hover:not(.active){color: var(--ink);}
+  .profile-chip{width: 34px; height: 34px; border-radius: 50%; background: var(--panel); border: 1.5px solid var(--rose); display:flex; align-items:center; justify-content:center; font-family: var(--font-mono); font-size: 12px; color: var(--rose-deep); font-weight: 700;}
+
+  .page-head{padding: 40px 0 26px; display:flex; align-items:flex-end; justify-content:space-between; gap: 20px; flex-wrap: wrap;}
+  .page-head h1{font-family: var(--font-display); font-size: 40px; letter-spacing: 0.5px;}
+  .page-head p{color: var(--muted); font-size: 13.5px; margin-top: 6px;}
+  .search{background: var(--panel); border: none; border-radius: 20px; padding: 10px 18px; font-family: var(--font-body); font-size: 13px; color: var(--ink); width: 220px;}
+  .search::placeholder{color: var(--muted);}
+
+  .stats-strip{display:flex; gap: 28px; padding-bottom: 30px; flex-wrap: wrap;}
+  .mini-stat .num{font-family: var(--font-display); font-size: 26px; color: var(--rose-deep);}
+  .mini-stat .lbl{font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin-top: 2px;}
+
+  .grid{display:grid; grid-template-columns: repeat(5, 1fr); gap: 18px; padding-bottom: 60px;}
+  .poster{aspect-ratio: 2/3; border-radius: 6px; position: relative; overflow: hidden; display:flex; align-items:flex-end; padding: 12px; cursor: pointer;}
+  .poster .p-title{font-family: var(--font-display); font-size: 17px; line-height: 1.05; color: var(--bg);}
+  .poster .p-meta{font-family: var(--font-mono); font-size: 9px; letter-spacing: 1px; color: rgba(249,246,244,0.75); margin-top: 4px; text-transform: uppercase;}
+  .poster::before{content:''; position:absolute; inset:0; background: linear-gradient(to top, rgba(59,44,48,0.75), rgba(59,44,48,0) 55%);}
+  .poster > *{position: relative; z-index: 1;}
+  .poster-icons{position:absolute; top: 10px; right: 10px; z-index: 2; display:flex; gap: 6px;}
+  .p-icon{width: 24px; height: 24px; border-radius: 50%; background: rgba(249,246,244,0.85); display:flex; align-items:center; justify-content:center; font-size: 12px;}
+  .p-icon.liked{background: var(--rose-deep); color: var(--bg);}
+  .p-icon.watched{background: var(--olive-deep); color: var(--bg);}
+  .progress{position:absolute; bottom:0; left:0; right:0; height: 3px; background: rgba(249,246,244,0.25); z-index: 2;}
+  .progress-fill{height:100%; background: var(--rose-deep);}
+
+  .t1{background: linear-gradient(135deg, #9c6a76, #3B2C30);} .t2{background: linear-gradient(135deg, var(--olive-deep), #454820);}
+  .t3{background: linear-gradient(135deg, var(--rose), #6d454f);} .t4{background: linear-gradient(135deg, #b9a58e, #6b5b45);}
+  .t5{background: linear-gradient(135deg, #7c8a7a, #3f4a3d);} .t6{background: linear-gradient(135deg, var(--rose-deep), #452c33);}
+  .t7{background: linear-gradient(135deg, #8a7a8f, #453b48);} .t8{background: linear-gradient(135deg, var(--olive), #3d3f22);}
+  .t9{background: linear-gradient(135deg, #c99a86, #5a3c31);} .t10{background: linear-gradient(135deg, #a3768a, #38222a);}
+
+  footer{border-top: 1px solid var(--rule); padding: 22px 0 36px; font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); letter-spacing: 1px; text-align:center;}
+
+  @media (max-width: 900px){ .grid{grid-template-columns: repeat(3,1fr);} .search{display:none;} }
+  @media (max-width: 600px){ .grid{grid-template-columns: repeat(2,1fr);} nav{overflow-x:auto;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="header-row">
+      <div class="logo"><span class="dot"></span>RERUN</div>
+      <nav>
+        <a href="#">Discover</a>
+        <a href="#" class="active">My Shows</a>
+        <a href="#">Liked</a>
+        <a href="#">Watchlist</a>
+        <a href="#">Reviews</a>
+      </nav>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <input class="search" placeholder="Search your shows...">
+        <div class="profile-chip">GA</div>
+      </div>
+    </div>
+  </header>
+
+  <div class="page-head">
+    <div>
+      <h1>My Shows</h1>
+      <p>Everything tied to your account — watched, watching, and liked</p>
+    </div>
+  </div>
+
+  <div class="stats-strip">
+    <div class="mini-stat"><div class="num">19</div><div class="lbl">In Rotation</div></div>
+    <div class="mini-stat"><div class="num">6</div><div class="lbl">Completed</div></div>
+    <div class="mini-stat"><div class="num">142</div><div class="lbl">Episodes Logged</div></div>
+  </div>
+
+  <div class="grid">
+    <div class="poster t1"><div class="poster-icons"><div class="p-icon liked">♥</div></div><div><div class="p-title">Midnight Frequency</div><div class="p-meta">S3E7 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:58%"></div></div></div>
+    <div class="poster t2"><div class="poster-icons"><div class="p-icon watched">✓</div></div><div><div class="p-title">Cold Circuit</div><div class="p-meta">Completed</div></div><div class="progress"><div class="progress-fill" style="width:100%"></div></div></div>
+    <div class="poster t3"><div class="poster-icons"><div class="p-icon liked">♥</div><div class="p-icon watched">✓</div></div><div><div class="p-title">Pale Harbor</div><div class="p-meta">Completed</div></div><div class="progress"><div class="progress-fill" style="width:100%"></div></div></div>
+    <div class="poster t5"><div class="poster-icons"><div class="p-icon watched">✓</div></div><div><div class="p-title">Hollow Signal</div><div class="p-meta">S2E4 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:34%"></div></div></div>
+    <div class="poster t7"><div class="poster-icons"><div class="p-icon liked">♥</div></div><div><div class="p-title">Faultline</div><div class="p-meta">S1E9 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:75%"></div></div></div>
+
+    <div class="poster t8"><div class="poster-icons"><div class="p-icon watched">✓</div></div><div><div class="p-title">Greenhouse</div><div class="p-meta">Completed</div></div><div class="progress"><div class="progress-fill" style="width:100%"></div></div></div>
+    <div class="poster t10"><div class="poster-icons"><div class="p-icon liked">♥</div><div class="p-icon watched">✓</div></div><div><div class="p-title">Nightshade</div><div class="p-meta">Completed</div></div><div class="progress"><div class="progress-fill" style="width:100%"></div></div></div>
+    <div class="poster t4"><div class="poster-icons"></div><div><div class="p-title">The Long Shift</div><div class="p-meta">S4E12 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:55%"></div></div></div>
+    <div class="poster t6"><div class="poster-icons"><div class="p-icon liked">♥</div></div><div><div class="p-title">Amber & Rust</div><div class="p-meta">S2E1 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:12%"></div></div></div>
+    <div class="poster t9"><div class="poster-icons"></div><div><div class="p-title">Salt Wharf</div><div class="p-meta">S1E2 · Watching</div></div><div class="progress"><div class="progress-fill" style="width:18%"></div></div></div>
+  </div>
+
+  <footer>RERUN — YOUR LIBRARY</footer>
+</div>
+</body>
+</html>
