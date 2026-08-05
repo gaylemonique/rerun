@@ -36,7 +36,7 @@ export const LogEpisodeSheet = ({
 
   return (
     <div
-      className="absolute inset-0 z-30 flex flex-col justify-end"
+      className="absolute inset-0 z-30 flex flex-col justify-end lg:items-center lg:justify-center lg:p-6"
       role="dialog"
       aria-modal="true"
       aria-label="Log episode"
@@ -51,11 +51,11 @@ export const LogEpisodeSheet = ({
       />
 
       <div
-        className={`relative max-h-[min(75dvh,520px)] overflow-hidden rounded-t-2xl bg-bg shadow-[0_-8px_32px_rgba(59,44,48,0.12)] ${
-          visible ? "animate-slide-up" : "animate-slide-down"
+        className={`relative max-h-[min(75dvh,520px)] w-full overflow-hidden rounded-t-2xl bg-bg shadow-[0_-8px_32px_rgba(59,44,48,0.12)] lg:max-h-[min(80dvh,560px)] lg:max-w-md lg:rounded-2xl lg:shadow-[0_16px_48px_rgba(59,44,48,0.18)] ${
+          visible ? "animate-slide-up lg:animate-scale-in" : "animate-slide-down lg:animate-fade-out"
         }`}
       >
-        <div className="flex justify-center pt-3" aria-hidden="true">
+        <div className="flex justify-center pt-3 lg:hidden" aria-hidden="true">
           <div className="sheet-handle" />
         </div>
 

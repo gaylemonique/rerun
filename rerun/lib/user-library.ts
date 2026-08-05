@@ -17,6 +17,10 @@ export type UserShowState = {
   progress?: number
 }
 
+export type UserShowStateUpdate = Partial<Omit<UserShowState, "status">> & {
+  status?: Show["status"] | null
+}
+
 const mapRow = (row: RerunUserShowRow): UserShowState => ({
   id: `tmdb-${row.tmdb_id}`,
   tmdbId: row.tmdb_id,
@@ -48,7 +52,7 @@ export const fetchUserShowStates = async (): Promise<UserShowState[]> => {
 export const buildMergedUserShowState = (
   states: UserShowState[],
   show: Pick<Show, "id" | "tmdbId">,
-  partial: Partial<UserShowState>
+  partial: UserShowStateUpdate
 ): UserShowState => {
   const existing = states.find((s) => s.tmdbId === show.tmdbId)
 
@@ -60,7 +64,12 @@ export const buildMergedUserShowState = (
     watched: partial.watched !== undefined ? partial.watched : (existing?.watched ?? false),
     watchlist:
       partial.watchlist !== undefined ? partial.watchlist : (existing?.watchlist ?? false),
-    status: partial.status !== undefined ? partial.status : existing?.status,
+    status:
+      partial.status !== undefined
+        ? partial.status === null
+          ? undefined
+          : partial.status
+        : existing?.status,
     currentSeason:
       partial.currentSeason !== undefined ? partial.currentSeason : existing?.currentSeason,
     currentEpisode:
@@ -132,7 +141,9 @@ export const computeUndoEpisodeUpdate = (
   }
 }
 
-export const saveUserShowState = async (update: UserShowState): Promise<UserShowState[]> => {
+export const saveUserShowState = async (
+  update: UserShowState
+): Promise<UserShowState[] | null> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
@@ -155,6 +166,7 @@ export const saveUserShowState = async (update: UserShowState): Promise<UserShow
 
   if (error) {
     console.error("Failed to save show state:", error.message)
+    return null
   }
 
   return fetchUserShowStates()

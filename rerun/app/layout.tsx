@@ -36,7 +36,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en"
       className={`${inter.variable} ${anton.variable} ${spaceMono.variable} h-full`}
     >
-      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-[#1a1517] py-0 sm:items-center sm:py-8">
+      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-[#1a1517] py-0 sm:items-center sm:py-8 lg:items-stretch lg:bg-bg lg:py-0">
         {children}
       </body>
     </html>

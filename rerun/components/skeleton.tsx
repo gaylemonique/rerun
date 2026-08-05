@@ -19,7 +19,10 @@ export const Skeleton = ({ className = "" }: SkeletonProps) => (
 )
 
 export const PosterGridSkeleton = ({ count = 6 }: { count?: number }) => (
-  <div className="grid grid-cols-2 gap-3 px-4 pb-6" aria-label="Loading shows">
+  <div
+    className="grid grid-cols-2 gap-3 px-4 pb-6 lg:grid-cols-4 lg:gap-4 lg:px-6 xl:grid-cols-5"
+    aria-label="Loading shows"
+  >
     {Array.from({ length: count }).map((_, i) => (
       <Skeleton
         key={i}

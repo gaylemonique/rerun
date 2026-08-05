@@ -28,11 +28,11 @@ export const ActivityScreen = ({ shows, profile }: ActivityScreenProps) => {
         subtitle="Your recent logs, reviews, and lists"
       />
 
-      <section className="px-4 pb-2">
+      <section className="px-4 pb-2 lg:px-6">
         <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
           Recent
         </h2>
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-3 flex flex-col gap-3 lg:grid lg:grid-cols-2 lg:gap-4 xl:grid-cols-3">
           {activityFeed.length > 0 ? (
             activityFeed.map((item, index) => (
               <ActivityCard
@@ -50,7 +50,7 @@ export const ActivityScreen = ({ shows, profile }: ActivityScreenProps) => {
         </div>
       </section>
 
-      <section className="border-t border-rule px-4 py-4">
+      <section className="border-t border-rule px-4 py-4 lg:px-6">
         <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
           Your Reviews
         </h2>

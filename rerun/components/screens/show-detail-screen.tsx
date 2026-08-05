@@ -207,7 +207,7 @@ export const ShowDetailScreen = ({
   const canUndo = (initialShow.currentEpisode ?? 0) > 0
 
   return (
-    <div className="flex flex-col pb-8">
+    <div className="flex flex-col pb-8 lg:max-w-3xl">
       <MobileHeader
         showBack
         title={show.title}
@@ -215,13 +215,13 @@ export const ShowDetailScreen = ({
         onBack={onBack}
       />
 
-      <div className="animate-scale-in relative mx-4 mt-4 aspect-[16/9] overflow-hidden rounded-xl bg-panel shadow-[0_8px_24px_rgba(59,44,48,0.12)]">
+      <div className="animate-scale-in relative mx-4 mt-4 aspect-[16/9] overflow-hidden rounded-xl bg-panel shadow-[0_8px_24px_rgba(59,44,48,0.12)] lg:mx-6">
         {backdropUrl ? (
           <Image
             src={backdropUrl}
             alt={show.title}
             fill
-            sizes="(max-width: 430px) 100vw, 430px"
+            sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover"
             priority
           />
@@ -230,7 +230,7 @@ export const ShowDetailScreen = ({
             src={posterFallbackUrl}
             alt={show.title}
             fill
-            sizes="(max-width: 430px) 100vw, 430px"
+            sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover object-top"
             priority
           />

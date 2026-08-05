@@ -62,36 +62,38 @@ export const LibraryScreen = ({
         ))}
       </div>
 
-      <div
-        className="scrollbar-hide flex gap-2 overflow-x-auto px-4 pb-4"
-        role="tablist"
-        aria-label="Library filters"
-      >
-        {libraryFilters.map((filter) => {
-          const isActive = filter.id === activeFilter
-          return (
-            <button
-              key={filter.id}
-              type="button"
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => onFilterChange(filter.id)}
-              className={`pressable shrink-0 rounded-2xl border px-3.5 py-1.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
-                isActive
-                  ? "border-rose-deep bg-card text-rose-deep shadow-[0_2px_8px_rgba(169,110,123,0.2)]"
-                  : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
-              }`}
-            >
-              {filter.label}
-            </button>
-          )
-        })}
+      <div className="scrollbar-hide overflow-x-auto">
+        <div
+          className="flex w-max min-w-full gap-2.5 px-5 py-4 lg:px-6"
+          role="tablist"
+          aria-label="Library filters"
+        >
+          {libraryFilters.map((filter) => {
+            const isActive = filter.id === activeFilter
+            return (
+              <button
+                key={filter.id}
+                type="button"
+                role="tab"
+                aria-selected={isActive}
+                onClick={() => onFilterChange(filter.id)}
+                className={`pressable shrink-0 rounded-2xl border px-4 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
+                  isActive
+                    ? "border-rose-deep bg-card text-rose-deep shadow-[0_2px_8px_rgba(169,110,123,0.2)]"
+                    : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
+                }`}
+              >
+                {filter.label}
+              </button>
+            )
+          })}
+        </div>
       </div>
 
       {loading && <PosterGridSkeleton />}
 
       {!loading && shows.length > 0 && (
-        <div className="grid grid-cols-2 gap-3.5 px-4 pb-6">
+        <div className="grid grid-cols-2 gap-3.5 px-5 pb-6 lg:grid-cols-4 lg:gap-4 lg:px-6 xl:grid-cols-5">
           {shows.map((show, index) => (
             <PosterCard
               key={show.id}

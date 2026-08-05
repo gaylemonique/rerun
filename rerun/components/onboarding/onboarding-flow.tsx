@@ -9,7 +9,7 @@ import {
 } from "@/lib/auth"
 import type { AuthMode, OnboardingStep, UserProfile } from "@/lib/types"
 import { RerunApp } from "../rerun-app"
-import { MobileShell } from "../mobile-shell"
+import { AppShell } from "../app-shell"
 import { AuthScreen } from "./auth-screen"
 import { ProfileSetupScreen } from "./profile-setup-screen"
 import { WelcomeScreen } from "./welcome-screen"
@@ -79,14 +79,14 @@ export const OnboardingFlow = () => {
 
   if (!ready) {
     return (
-      <MobileShell>
+      <AppShell variant="auth">
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <div className="h-8 w-8 animate-pulse-soft rounded-full bg-rose" aria-hidden="true" />
           <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
             Loading
           </p>
         </div>
-      </MobileShell>
+      </AppShell>
     )
   }
 
@@ -95,7 +95,7 @@ export const OnboardingFlow = () => {
   }
 
   return (
-    <MobileShell>
+    <AppShell variant="auth">
       {step === "welcome" && (
         <div key="welcome" className="flex h-full min-h-0 flex-col animate-fade-in">
           <WelcomeScreen onGetStarted={handleGetStarted} onLogIn={handleLogIn} />
@@ -115,6 +115,6 @@ export const OnboardingFlow = () => {
           <ProfileSetupScreen onComplete={handleProfileComplete} />
         </div>
       )}
-    </MobileShell>
+    </AppShell>
   )
 }

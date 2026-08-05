@@ -10,6 +10,7 @@ type ProfileScreenProps = {
   profile: UserProfile
   libraryShows: Show[]
   onShowPress: (showId: string) => void
+  onEditWatchlist: () => void
   onSignOut: () => void
 }
 
@@ -17,18 +18,22 @@ export const ProfileScreen = ({
   profile,
   libraryShows,
   onShowPress,
+  onEditWatchlist,
   onSignOut,
 }: ProfileScreenProps) => {
   const initials = getInitials(profile)
   const stats = computeUserStats(libraryShows)
   const topShows = libraryShows.filter((s) => s.liked || (s.rating ?? 0) >= 4).slice(0, 4)
   const recentLogs = libraryShows.filter((s) => s.status === "watching").slice(0, 3)
+  const allWatchlistShows = libraryShows.filter((s) => s.watchlist || s.status === "plan")
+  const watchlistShows = allWatchlistShows.slice(0, 4)
 
   return (
-    <div className="flex flex-col">
+    <div className="flex flex-col lg:px-2">
       <MobileHeader profile={profile} title="Profile" subtitle="Your TV diary at a glance" />
 
-      <div className="flex animate-fade-in flex-col items-center px-4 pb-5 pt-2">
+      <div className="lg:grid lg:grid-cols-[280px_1fr] lg:gap-8 lg:px-6">
+        <div className="flex animate-fade-in flex-col items-center px-4 pb-5 pt-2 lg:items-start lg:px-0 lg:pb-0 lg:pt-4">
         <div className="flex h-20 w-20 items-center justify-center rounded-full border-2 border-rose bg-panel font-[family-name:var(--font-anton)] text-2xl text-rose-deep shadow-[0_4px_16px_rgba(169,110,123,0.15)]">
           {initials}
         </div>
@@ -46,9 +51,10 @@ export const ProfileScreen = ({
         <p className="mt-2 text-[13px] text-muted">
           {stats.followers} followers · {stats.following} following
         </p>
-      </div>
+        </div>
 
-      <div className="mx-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-rule bg-rule">
+        <div className="lg:space-y-6">
+      <div className="mx-4 grid grid-cols-3 gap-px overflow-hidden rounded-xl border border-rule bg-rule lg:mx-0">
         {[
           { value: stats.episodesLogged, label: "Episodes" },
           { value: stats.reviews, label: "Reviews" },
@@ -85,6 +91,42 @@ export const ProfileScreen = ({
           ) : (
             <p className="col-span-4 text-[13px] text-muted">
               Start logging shows to fill your top 4.
+            </p>
+          )}
+        </div>
+      </section>
+
+      <section className="mt-6 px-4">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Watchlist
+          </h3>
+          {allWatchlistShows.length > 0 && (
+            <button
+              type="button"
+              onClick={onEditWatchlist}
+              className="pressable font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep hover:text-rose"
+            >
+              Edit
+            </button>
+          )}
+        </div>
+        <div className="mt-3 grid grid-cols-4 gap-2">
+          {watchlistShows.length > 0 ? (
+            watchlistShows.map((show, index) => (
+              <button
+                key={show.id}
+                type="button"
+                aria-label={show.title}
+                onClick={() => onShowPress(show.id)}
+                className={`surface-lift aspect-[2/3] overflow-hidden rounded animate-scale-in ${["stagger-1", "stagger-2", "stagger-3", "stagger-4"][index]}`}
+              >
+                <ShowPoster show={show} className="h-full w-full" rounded="rounded" size="sm" />
+              </button>
+            ))
+          ) : (
+            <p className="col-span-4 text-[13px] text-muted">
+              Add shows from Discover to build your watchlist.
             </p>
           )}
         </div>
@@ -178,6 +220,8 @@ export const ProfileScreen = ({
       <footer className="border-t border-rule px-4 py-5 text-center font-[family-name:var(--font-space-mono)] text-[10.5px] uppercase tracking-wider text-muted">
         Rerun — member since {profile.memberSince}
       </footer>
+        </div>
+      </div>
     </div>
   )
 }

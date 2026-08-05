@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useMemo, useState } from "react"
 import { signOut } from "@/lib/auth"
 import type { UserProfile } from "@/lib/types"
-import { MobileShell } from "./mobile-shell"
+import { AppShell } from "./app-shell"
+import { DesktopSidebar } from "./desktop-sidebar"
 import {
   fetchDiscoverShows,
   fetchLibraryShows,
@@ -20,9 +21,11 @@ import {
   saveUserShowState,
   upsertUserShowState,
   type UserShowState,
+  type UserShowStateUpdate,
 } from "@/lib/user-library"
 import { computeUserStats } from "@/lib/user-stats"
 import { BottomNav } from "./bottom-nav"
+import { EditWatchlistSheet } from "./edit-watchlist-sheet"
 import { LogEpisodeSheet } from "./log-episode-sheet"
 import { ActivityScreen } from "./screens/activity-screen"
 import { DiscoverScreen } from "./screens/discover-screen"
@@ -67,6 +70,7 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
   const [activeTab, setActiveTab] = useState<TabId>("discover")
   const [selectedShow, setSelectedShow] = useState<Show | null>(null)
   const [logSheetOpen, setLogSheetOpen] = useState(false)
+  const [watchlistSheetOpen, setWatchlistSheetOpen] = useState(false)
 
   const [discoverFilter, setDiscoverFilter] = useState<GenreFilter>("All")
   const [discoverSearch, setDiscoverSearch] = useState("")
@@ -164,6 +168,11 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     [libraryShows]
   )
 
+  const watchlistShows = useMemo(
+    () => libraryShows.filter((s) => s.watchlist || s.status === "plan"),
+    [libraryShows]
+  )
+
   const userStats = useMemo(() => computeUserStats(libraryShows), [libraryShows])
 
   const activityShows = useMemo(() => libraryShows, [libraryShows])
@@ -177,13 +186,15 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     if (show) setSelectedShow(show)
   }
 
-  const persistShowUpdate = useCallback((show: Show, partial: Partial<UserShowState>) => {
+  const persistShowUpdate = useCallback((show: Show, partial: UserShowStateUpdate) => {
     setUserStates((prev) => {
       const merged = buildMergedUserShowState(prev, show, partial)
       const mergedShow = { ...show, ...merged }
 
       setSelectedShow((current) => (current?.tmdbId === show.tmdbId ? mergedShow : current))
-      saveUserShowState(merged).then(setUserStates)
+      saveUserShowState(merged).then((states) => {
+        if (states) setUserStates(states)
+      })
 
       return upsertUserShowState(prev, merged)
     })
@@ -205,15 +216,16 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
 
   const handleToggleWatchlist = useCallback(
     (show: Show) => {
-      const nextWatchlist = !show.watchlist
-      const partial: Partial<UserShowState> = { watchlist: nextWatchlist }
+      const isOnWatchlist = Boolean(show.watchlist || show.status === "plan")
+      const nextWatchlist = !isOnWatchlist
+      const partial: UserShowStateUpdate = { watchlist: nextWatchlist }
 
       if (nextWatchlist && show.status !== "watching" && show.status !== "completed") {
         partial.status = "plan"
       }
 
-      if (!nextWatchlist && show.status === "plan") {
-        partial.status = undefined
+      if (!nextWatchlist && (show.status === "plan" || show.watchlist)) {
+        partial.status = null
       }
 
       persistShowUpdate(show, partial)
@@ -266,12 +278,75 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     onSignOut()
   }
 
-  return (
-    <MobileShell>
+  const tabContent = (
+    <div key={activeTab} className="animate-fade-in">
+      {activeTab === "discover" && (
+        <DiscoverScreen
+          shows={discoverShows}
+          loading={discoverLoading}
+          error={discoverError}
+          activeFilter={discoverFilter}
+          searchQuery={discoverSearch}
+          profile={profile}
+          onFilterChange={setDiscoverFilter}
+          onSearchChange={setDiscoverSearch}
+          onShowPress={handleShowPress}
+          onTrackShow={handleTrackShow}
+        />
+      )}
+      {activeTab === "library" && (
+        <LibraryScreen
+          shows={filteredLibraryShows}
+          stats={userStats}
+          loading={libraryLoading}
+          activeFilter={libraryFilter}
+          searchQuery={librarySearch}
+          profile={profile}
+          onFilterChange={setLibraryFilter}
+          onSearchChange={setLibrarySearch}
+          onShowPress={handleShowPress}
+        />
+      )}
+      {activeTab === "activity" && (
+        <ActivityScreen shows={activityShows} profile={profile} />
+      )}
+            {activeTab === "profile" && (
+              <ProfileScreen
+                profile={profile}
+                libraryShows={libraryShows}
+                onShowPress={handleShowById}
+                onEditWatchlist={() => setWatchlistSheetOpen(true)}
+                onSignOut={handleSignOut}
+              />
+            )}
+    </div>
+  )
 
-      <main className="scrollbar-hide flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-y-contain pb-24">
-        {selectedShow ? (
-          <div key={selectedShow.id} className="animate-slide-in-right min-h-0">
+  return (
+    <AppShell
+      sidebar={
+        <DesktopSidebar
+          activeTab={activeTab}
+          profile={profile}
+          onTabChange={handleTabChange}
+          onLogPress={() => setLogSheetOpen(true)}
+        />
+      }
+    >
+      <main className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
+        <div
+          className={`scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 lg:pb-6 ${
+            selectedShow ? "hidden lg:block lg:max-w-[min(520px,42%)] lg:shrink-0 lg:border-r lg:border-rule" : ""
+          }`}
+        >
+          {tabContent}
+        </div>
+
+        {selectedShow && (
+          <div
+            key={selectedShow.id}
+            className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6 lg:animate-fade-in"
+          >
             <ShowDetailScreen
               show={selectedShow}
               onBack={handleBack}
@@ -285,47 +360,6 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
               }
               onRate={(rating) => handleRateShow(selectedShow, rating)}
             />
-          </div>
-        ) : (
-          <div key={activeTab} className="animate-fade-in">
-            {activeTab === "discover" && (
-              <DiscoverScreen
-                shows={discoverShows}
-                loading={discoverLoading}
-                error={discoverError}
-                activeFilter={discoverFilter}
-                searchQuery={discoverSearch}
-                profile={profile}
-                onFilterChange={setDiscoverFilter}
-                onSearchChange={setDiscoverSearch}
-                onShowPress={handleShowPress}
-                onTrackShow={handleTrackShow}
-              />
-            )}
-            {activeTab === "library" && (
-              <LibraryScreen
-                shows={filteredLibraryShows}
-                stats={userStats}
-                loading={libraryLoading}
-                activeFilter={libraryFilter}
-                searchQuery={librarySearch}
-                profile={profile}
-                onFilterChange={setLibraryFilter}
-                onSearchChange={setLibrarySearch}
-                onShowPress={handleShowPress}
-              />
-            )}
-            {activeTab === "activity" && (
-              <ActivityScreen shows={activityShows} profile={profile} />
-            )}
-            {activeTab === "profile" && (
-              <ProfileScreen
-                profile={profile}
-                libraryShows={libraryShows}
-                onShowPress={handleShowById}
-                onSignOut={handleSignOut}
-              />
-            )}
           </div>
         )}
       </main>
@@ -344,6 +378,14 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
         onSelectShow={handleLogSheetSelect}
         watchingShows={watchingShows}
       />
-    </MobileShell>
+
+      <EditWatchlistSheet
+        open={watchlistSheetOpen}
+        onClose={() => setWatchlistSheetOpen(false)}
+        watchlistShows={watchlistShows}
+        onShowPress={handleShowPress}
+        onRemoveFromWatchlist={handleToggleWatchlist}
+      />
+    </AppShell>
   )
 }

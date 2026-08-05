@@ -64,7 +64,7 @@ export const MobileHeader = ({
 
   return (
     <header className="sticky top-0 z-10 border-b border-rule header-blur">
-      <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+      <div className="flex items-center justify-between gap-3 px-4 py-3.5 lg:hidden">
         <Logo size="sm" />
         <div
           className="flex h-[34px] w-[34px] items-center justify-center rounded-full border-[1.5px] border-rose bg-panel font-[family-name:var(--font-space-mono)] text-xs font-bold text-rose-deep transition-transform duration-200 hover:scale-105"
@@ -75,8 +75,8 @@ export const MobileHeader = ({
       </div>
 
       {title && (
-        <div className="animate-fade-in px-4 pb-3">
-          <h1 className="font-[family-name:var(--font-anton)] text-[clamp(26px,7vw,32px)] leading-none tracking-wide text-ink">
+        <div className="animate-fade-in px-4 pb-3 lg:px-6 lg:pt-4">
+          <h1 className="font-[family-name:var(--font-anton)] text-[clamp(26px,7vw,32px)] leading-none tracking-wide text-ink lg:text-4xl">
             {title}
           </h1>
           {subtitle && (
@@ -86,7 +86,7 @@ export const MobileHeader = ({
       )}
 
       {showSearch && (
-        <div className="animate-fade-in px-4 pb-3">
+        <div className="animate-fade-in px-4 pb-3 lg:px-6">
           <div className="relative">
             <svg
               className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted"

@@ -71,11 +71,20 @@ export const PosterCard = ({
       {variant === "discover" && (
         <button
           type="button"
-          aria-label={`Add ${show.title} to library`}
+          aria-label={
+            show.watchlist || show.status === "plan"
+              ? `${show.title} is on your watchlist`
+              : `Add ${show.title} to watchlist`
+          }
+          aria-pressed={Boolean(show.watchlist || show.status === "plan")}
           onClick={handleTrackClick}
-          className="pressable absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full bg-bg/90 text-sm leading-none text-rose-deep shadow-sm backdrop-blur-sm hover:bg-bg hover:scale-110"
+          className={`pressable absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full text-sm leading-none shadow-sm backdrop-blur-sm hover:scale-110 ${
+            show.watchlist || show.status === "plan"
+              ? "bg-olive text-bg"
+              : "bg-bg/90 text-rose-deep hover:bg-bg"
+          }`}
         >
-          +
+          {show.watchlist || show.status === "plan" ? "✓" : "+"}
         </button>
       )}
 
@@ -95,6 +104,14 @@ export const PosterCard = ({
               aria-label="Watched"
             >
               ✓
+            </span>
+          )}
+          {(show.watchlist || show.status === "plan") && (
+            <span
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-olive text-[11px] text-bg animate-scale-in"
+              aria-label="On watchlist"
+            >
+              +
             </span>
           )}
         </div>
