@@ -13,6 +13,7 @@ import type { GenreFilter, LibraryFilter, Show, TabId } from "@/lib/types"
 import {
   buildMergedUserShowState,
   computeLogEpisodeUpdate,
+  computeUndoEpisodeUpdate,
   fetchUserShowStates,
   mergeUserState,
   mergeUserStates,
@@ -227,6 +228,15 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
     [persistShowUpdate]
   )
 
+  const handleUndoEpisode = useCallback(
+    (show: Show, previousSeasonEpisodeCount?: number) => {
+      const update = computeUndoEpisodeUpdate(show, previousSeasonEpisodeCount)
+      if (!update) return
+      persistShowUpdate(show, update)
+    },
+    [persistShowUpdate]
+  )
+
   const handleRateShow = useCallback(
     (show: Show, rating: number) => {
       persistShowUpdate(show, { rating })
@@ -269,6 +279,9 @@ export const RerunApp = ({ profile, onSignOut }: RerunAppProps) => {
               onToggleWatchlist={() => handleToggleWatchlist(selectedShow)}
               onLogEpisode={(season, episode) =>
                 handleLogEpisode(selectedShow, season, episode)
+              }
+              onUndoEpisode={(previousSeasonEpisodeCount) =>
+                handleUndoEpisode(selectedShow, previousSeasonEpisodeCount)
               }
               onRate={(rating) => handleRateShow(selectedShow, rating)}
             />

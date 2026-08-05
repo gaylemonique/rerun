@@ -18,12 +18,15 @@ type ShowDetailScreenProps = {
   onToggleLike: () => void
   onToggleWatchlist: () => void
   onLogEpisode: (season?: number, episode?: number) => void
+  onUndoEpisode: (previousSeasonEpisodeCount?: number) => void
   onRate: (rating: number) => void
 }
 
 type EpisodeRowProps = EpisodeDisplay & {
   index: number
+  isLatestLogged: boolean
   onLog: () => void
+  onUndo: () => void
 }
 
 const EpisodeRow = ({
@@ -33,7 +36,9 @@ const EpisodeRow = ({
   watched,
   stillPath,
   index,
+  isLatestLogged,
   onLog,
+  onUndo,
 }: EpisodeRowProps) => (
   <div
     className={`flex items-center gap-3 border-b border-rule py-3 last:border-b-0 animate-slide-in-left ${["stagger-1", "stagger-2", "stagger-3", "stagger-4", "stagger-5", "stagger-6"][Math.min(index, 5)]}`}
@@ -63,6 +68,16 @@ const EpisodeRow = ({
         Log
       </button>
     )}
+    {isLatestLogged && (
+      <button
+        type="button"
+        aria-label={`Undo log for ${title}`}
+        onClick={onUndo}
+        className="pressable shrink-0 rounded-full border border-rule px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted hover:border-rose/30 hover:bg-panel/40"
+      >
+        Undo
+      </button>
+    )}
   </div>
 )
 
@@ -72,6 +87,7 @@ export const ShowDetailScreen = ({
   onToggleLike,
   onToggleWatchlist,
   onLogEpisode,
+  onUndoEpisode,
   onRate,
 }: ShowDetailScreenProps) => {
   const [show, setShow] = useState(initialShow)
@@ -166,6 +182,29 @@ export const ShowDetailScreen = ({
   const handleLogNextEpisode = () => {
     onLogEpisode()
   }
+
+  const handleUndoLastEpisode = async () => {
+    const season = initialShow.currentSeason ?? 1
+    const episode = initialShow.currentEpisode ?? 0
+    if (episode <= 0) return
+
+    let previousSeasonEpisodeCount: number | undefined
+    if (episode === 1 && season > 1) {
+      try {
+        const previousSeasonEpisodes = await fetchShowEpisodes(
+          initialShow.tmdbId,
+          season - 1
+        )
+        previousSeasonEpisodeCount = previousSeasonEpisodes.length
+      } catch {
+        previousSeasonEpisodeCount = undefined
+      }
+    }
+
+    onUndoEpisode(previousSeasonEpisodeCount)
+  }
+
+  const canUndo = (initialShow.currentEpisode ?? 0) > 0
 
   return (
     <div className="flex flex-col pb-8">
@@ -277,15 +316,40 @@ export const ShowDetailScreen = ({
         </button>
       </div>
 
+      {show.status === "completed" && canUndo && (
+        <div className="mx-4 mb-4 flex justify-end px-1">
+          <button
+            type="button"
+            aria-label="Undo last logged episode"
+            onClick={handleUndoLastEpisode}
+            className="pressable font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted hover:text-rose-deep"
+          >
+            Undo last episode
+          </button>
+        </div>
+      )}
+
       {show.progress !== undefined && show.status === "watching" && (
         <div className="mx-4 mb-4 animate-fade-in rounded-xl bg-panel/60 px-4 py-3">
           <div className="flex items-center justify-between">
             <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
               Progress
             </p>
-            <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep">
-              S{show.currentSeason}E{show.currentEpisode}
-            </p>
+            <div className="flex items-center gap-3">
+              {canUndo && (
+                <button
+                  type="button"
+                  aria-label="Undo last logged episode"
+                  onClick={handleUndoLastEpisode}
+                  className="pressable font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted hover:text-rose-deep"
+                >
+                  Undo last
+                </button>
+              )}
+              <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep">
+                S{show.currentSeason}E{show.currentEpisode}
+              </p>
+            </div>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-rule">
             <div
@@ -347,7 +411,12 @@ export const ShowDetailScreen = ({
                 key={`${ep.season}-${ep.episode}`}
                 {...ep}
                 index={index}
+                isLatestLogged={
+                  ep.season === (initialShow.currentSeason ?? 0) &&
+                  ep.episode === (initialShow.currentEpisode ?? 0)
+                }
                 onLog={() => onLogEpisode(ep.season, ep.episode)}
+                onUndo={handleUndoLastEpisode}
               />
             ))}
           </div>

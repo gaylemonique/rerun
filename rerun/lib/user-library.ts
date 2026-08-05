@@ -69,6 +69,16 @@ export const buildMergedUserShowState = (
   }
 }
 
+const getProgressForPosition = (show: Show, season: number, episode: number) => {
+  if (episode <= 0) return 0
+
+  const totalEpisodes = Math.max(show.episodes, 1)
+  const epsPerSeason =
+    show.seasons > 0 ? Math.max(show.episodes / show.seasons, 1) : totalEpisodes
+  const watchedApprox = (season - 1) * epsPerSeason + episode
+  return Math.min(100, Math.round((watchedApprox / totalEpisodes) * 100))
+}
+
 export const computeLogEpisodeUpdate = (
   show: Show,
   season?: number,
@@ -80,15 +90,44 @@ export const computeLogEpisodeUpdate = (
   const epsPerSeason =
     show.seasons > 0 ? Math.max(show.episodes / show.seasons, 1) : totalEpisodes
   const watchedApprox = (nextSeason - 1) * epsPerSeason + nextEpisode
-  const progress = Math.min(100, Math.round((watchedApprox / totalEpisodes) * 100))
   const completed = watchedApprox >= totalEpisodes
 
   return {
     status: completed ? "completed" : "watching",
     currentSeason: nextSeason,
     currentEpisode: nextEpisode,
-    progress,
+    progress: getProgressForPosition(show, nextSeason, nextEpisode),
     watched: completed ? true : show.watched,
+    watchlist: show.watchlist ?? false,
+  }
+}
+
+export const computeUndoEpisodeUpdate = (
+  show: Show,
+  previousSeasonEpisodeCount?: number
+): Partial<UserShowState> | null => {
+  const season = show.currentSeason ?? 1
+  const episode = show.currentEpisode ?? 0
+  if (episode <= 0) return null
+
+  let prevSeason = season
+  let prevEpisode = episode - 1
+
+  if (prevEpisode === 0 && season > 1) {
+    prevSeason = season - 1
+    prevEpisode =
+      previousSeasonEpisodeCount ??
+      Math.max(Math.round(show.episodes / Math.max(show.seasons, 1)), 1)
+  }
+
+  const cleared = prevEpisode === 0
+
+  return {
+    status: "watching",
+    currentSeason: cleared ? 1 : prevSeason,
+    currentEpisode: prevEpisode,
+    progress: getProgressForPosition(show, cleared ? 1 : prevSeason, prevEpisode),
+    watched: false,
     watchlist: show.watchlist ?? false,
   }
 }
