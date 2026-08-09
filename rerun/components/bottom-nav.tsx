@@ -58,13 +58,15 @@ const TabButton = ({
 }
 
 export const BottomNav = ({ activeTab, onTabChange, onLogPress }: BottomNavProps) => {
+  const mobileTabs = navTabs.filter((tab) => tab.id !== "profile")
+
   return (
     <nav
       className="safe-bottom absolute bottom-0 left-0 right-0 z-20 border-t border-rule header-blur lg:hidden"
       aria-label="Main navigation"
     >
       <div className="flex items-end px-1.5 pb-1 pt-1">
-        {navTabs.slice(0, 2).map((tab) => (
+        {mobileTabs.slice(0, 2).map((tab) => (
           <TabButton
             key={tab.id}
             tab={tab}
@@ -87,7 +89,7 @@ export const BottomNav = ({ activeTab, onTabChange, onLogPress }: BottomNavProps
           </span>
         </div>
 
-        {navTabs.slice(2).map((tab) => (
+        {mobileTabs.slice(2).map((tab) => (
           <TabButton
             key={tab.id}
             tab={tab}
