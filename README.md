@@ -11,6 +11,18 @@ design-reference/   Static HTML mockups
 
 The app lives in `rerun/`, not at the repository root.
 
+## Features
+
+- **Discover & library** — Browse TMDB shows, filter by genre or year, track watchlist/liked/completed
+- **Episode logging** — Log progress per season/episode; Currently Watching only includes shows with logged progress
+- **Reviews & ratings** — Rate shows and write episode or show reviews
+- **Activity feed** — Your logs, likes, watchlist adds, and reviews, plus people you follow
+- **Social** — Find people, follow/unfollow, public profiles, follower/following lists
+- **Privacy** — Optional private profiles and private follow lists
+- **Auth** — Username + password signup/login, optional Google OAuth
+- **Settings** — Change username, privacy toggles, color palette
+- **Theming** — Light/dark mode and rose / ink / moss / ember palettes
+
 ## Local development
 
 ```bash
@@ -21,6 +33,20 @@ npm run dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000).
+
+### Environment variables
+
+Copy from `rerun/.env.example`:
+
+| Variable | Required | Purpose |
+|----------|----------|---------|
+| `TMDB_API_KEY` | Yes | TMDB API access for discover/search/details |
+| `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase anon/publishable key |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID` | No | Google OAuth for local `supabase start` |
+| `SUPABASE_AUTH_EXTERNAL_GOOGLE_SECRET` | No | Google OAuth secret for local Supabase |
+
+Apply Supabase migrations under `rerun/supabase/migrations/` (CLI or Dashboard SQL) before using auth, social, or privacy features.
 
 ## Deploy on Vercel
 
@@ -35,12 +61,7 @@ Because the Next.js app is in a subdirectory, the Vercel project must use:
 
 Without this, Vercel builds the repo root (which has no `package.json`) and the deployment returns `404 NOT_FOUND`.
 
-Set environment variables in the Vercel dashboard (see `rerun/.env.example`):
-
-- `TMDB_API_KEY`
-- `NEXT_PUBLIC_SUPABASE_URL`
-- `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`
-- `SUPABASE_SERVICE_ROLE_KEY` (optional; only needed for `npm run clear-accounts`)
+Set the required environment variables in the Vercel dashboard (see table above). Configure Google OAuth redirect URLs in the Supabase and Google Cloud consoles if you enable social login.
 
 To update project settings via CLI:
 

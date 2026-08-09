@@ -1,36 +1,46 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Rerun (Next.js app)
 
-## Getting Started
+TV diary app — log episodes, rate shows, follow friends, and discover what to watch next.
 
-First, run the development server:
+This directory is the Vercel / Next.js project root. For repo layout and deployment notes, see the [root README](../README.md).
+
+## Getting started
 
 ```bash
+cp .env.example .env.local   # fill in TMDB + Supabase keys
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Stack
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- **Next.js** (App Router) + TypeScript + Tailwind CSS
+- **Supabase** — Auth, Postgres, Storage (avatars)
+- **TMDB** — Show metadata, posters, and discover
 
-## Learn More
+## App structure
 
-To learn more about Next.js, take a look at the following resources:
+| Area | Path |
+|------|------|
+| Screens | `components/screens/` |
+| Auth / onboarding | `components/onboarding/`, `lib/auth.ts` |
+| Library & watching | `lib/user-library.ts`, `lib/user-stats.ts` |
+| Reviews | `lib/user-reviews.ts` |
+| Social | `lib/social.ts` |
+| Theme / palettes | `lib/theme.ts`, `lib/palette.ts` |
+| URL routing | `lib/app-route.ts` |
+| Migrations | `supabase/migrations/` |
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Scripts
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```bash
+npm run dev       # local development
+npm run build     # production build
+npm run lint      # ESLint
+```
 
-## Deploy on Vercel
+## Deploy
 
-This app is deployed from the parent repo. In Vercel project settings, set **Root Directory** to `rerun` and **Framework Preset** to **Next.js**.
-
-See the [root README](../README.md#deploy-on-vercel) for environment variables and CLI commands.
+In Vercel, set **Root Directory** to `rerun` and **Framework Preset** to **Next.js**. See the [root README](../README.md#deploy-on-vercel) for env vars and CLI commands.
