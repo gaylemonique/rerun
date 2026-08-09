@@ -17,9 +17,22 @@ export type UserShowState = {
   progress?: number
 }
 
-export type UserShowStateUpdate = Partial<Omit<UserShowState, "status">> & {
+export type UserShowStateUpdate = Partial<
+  Omit<UserShowState, "status" | "currentSeason" | "currentEpisode" | "progress">
+> & {
   status?: Show["status"] | null
+  currentSeason?: number | null
+  currentEpisode?: number | null
+  progress?: number | null
 }
+
+/** True only when the user has logged episode progress — not like/watchlist/review alone. */
+export const isCurrentlyWatching = (
+  show: Pick<Show, "status" | "currentSeason" | "currentEpisode">
+) =>
+  show.status === "watching" &&
+  Boolean(show.currentSeason) &&
+  Boolean(show.currentEpisode)
 
 const mapRow = (row: RerunUserShowRow): UserShowState => ({
   id: `tmdb-${row.tmdb_id}`,
@@ -71,10 +84,23 @@ export const buildMergedUserShowState = (
           : partial.status
         : existing?.status,
     currentSeason:
-      partial.currentSeason !== undefined ? partial.currentSeason : existing?.currentSeason,
+      partial.currentSeason !== undefined
+        ? partial.currentSeason === null
+          ? undefined
+          : partial.currentSeason
+        : existing?.currentSeason,
     currentEpisode:
-      partial.currentEpisode !== undefined ? partial.currentEpisode : existing?.currentEpisode,
-    progress: partial.progress !== undefined ? partial.progress : existing?.progress,
+      partial.currentEpisode !== undefined
+        ? partial.currentEpisode === null
+          ? undefined
+          : partial.currentEpisode
+        : existing?.currentEpisode,
+    progress:
+      partial.progress !== undefined
+        ? partial.progress === null
+          ? undefined
+          : partial.progress
+        : existing?.progress,
   }
 }
 
@@ -114,7 +140,7 @@ export const computeLogEpisodeUpdate = (
 export const computeUndoEpisodeUpdate = (
   show: Show,
   previousSeasonEpisodeCount?: number
-): Partial<UserShowState> | null => {
+): UserShowStateUpdate | null => {
   const season = show.currentSeason ?? 1
   const episode = show.currentEpisode ?? 0
   if (episode <= 0) return null
@@ -131,11 +157,22 @@ export const computeUndoEpisodeUpdate = (
 
   const cleared = prevEpisode === 0
 
+  if (cleared) {
+    return {
+      status: null,
+      currentSeason: null,
+      currentEpisode: null,
+      progress: null,
+      watched: false,
+      watchlist: show.watchlist ?? false,
+    }
+  }
+
   return {
     status: "watching",
-    currentSeason: cleared ? 1 : prevSeason,
+    currentSeason: prevSeason,
     currentEpisode: prevEpisode,
-    progress: getProgressForPosition(show, cleared ? 1 : prevSeason, prevEpisode),
+    progress: getProgressForPosition(show, prevSeason, prevEpisode),
     watched: false,
     watchlist: show.watchlist ?? false,
   }

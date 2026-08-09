@@ -6,6 +6,7 @@ import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
 import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
 import type { Review, Show } from "@/lib/types"
+import { isCurrentlyWatching } from "@/lib/user-library"
 import { formatReviewDate, getEpisodeReview, getReviewLabel } from "@/lib/user-reviews"
 import { StarRating, getPosterClass } from "../ui"
 import { EpisodeStill } from "../episode-still"
@@ -55,7 +56,7 @@ const EpisodeRow = ({
     <div className="relative shrink-0">
       <EpisodeStill title={title} stillPath={stillPath} />
       {watched && (
-        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-olive-deep text-[9px] text-bg animate-scale-in">
+        <span className="absolute -right-1 -top-1 flex h-5 w-5 items-center justify-center rounded-full bg-olive-deep text-[9px] text-cream animate-scale-in">
           ✓
         </span>
       )}
@@ -85,7 +86,7 @@ const EpisodeRow = ({
         type="button"
         aria-label={`Log ${title}`}
         onClick={onLog}
-        className="pressable shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-olive-deep"
+        className="pressable shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-cream hover:bg-olive-deep"
       >
         Log
       </button>
@@ -251,7 +252,7 @@ export const ShowDetailScreen = ({
             fill
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover"
-            priority
+            preload
           />
         ) : posterFallbackUrl ? (
           <Image
@@ -260,7 +261,7 @@ export const ShowDetailScreen = ({
             fill
             sizes="(max-width: 1024px) 100vw, 50vw"
             className="object-cover object-top"
-            priority
+            preload
           />
         ) : (
           <div
@@ -270,10 +271,10 @@ export const ShowDetailScreen = ({
         )}
         <div className="absolute inset-0 bg-gradient-to-t from-[rgba(59,44,48,0.85)] via-[rgba(59,44,48,0.2)] to-transparent" />
         <div className="absolute bottom-4 left-4 right-4">
-          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg/75">
+          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-cream/75">
             {show.network} · {show.seasons} seasons · {show.episodes} eps
           </p>
-          <h2 className="mt-1 font-[family-name:var(--font-anton)] text-[clamp(20px,5vw,28px)] tracking-wide text-bg">
+          <h2 className="mt-1 font-[family-name:var(--font-anton)] text-[clamp(20px,5vw,28px)] tracking-wide text-cream">
             {show.title}
           </h2>
         </div>
@@ -315,7 +316,7 @@ export const ShowDetailScreen = ({
           onClick={onToggleLike}
           className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
             show.liked
-              ? "bg-rose-deep text-bg shadow-[0_2px_8px_rgba(169,110,123,0.3)]"
+              ? "bg-rose-deep text-cream shadow-[0_2px_8px_rgba(169,110,123,0.3)]"
               : "border border-rule text-muted hover:border-rose/30 hover:bg-panel/40"
           }`}
         >
@@ -328,7 +329,7 @@ export const ShowDetailScreen = ({
           onClick={onToggleWatchlist}
           className={`pressable flex flex-1 items-center justify-center gap-1.5 rounded-full py-2.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
             isOnWatchlist
-              ? "bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.3)]"
+              ? "bg-olive text-cream shadow-[0_2px_8px_rgba(101,105,55,0.3)]"
               : "border border-rule text-muted hover:border-olive/30 hover:bg-panel/40"
           }`}
         >
@@ -357,7 +358,7 @@ export const ShowDetailScreen = ({
         </div>
       )}
 
-      {show.progress !== undefined && show.status === "watching" && (
+      {show.progress !== undefined && isCurrentlyWatching(show) && (
         <div className="mx-4 mb-4 animate-fade-in rounded-xl bg-panel/60 px-4 py-3">
           <div className="flex items-center justify-between">
             <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">

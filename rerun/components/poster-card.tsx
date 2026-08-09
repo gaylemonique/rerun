@@ -1,6 +1,7 @@
 "use client"
 
 import type { Show } from "@/lib/types"
+import { isCurrentlyWatching } from "@/lib/user-library"
 import { ShowPoster } from "./show-poster"
 
 type PosterCardProps = {
@@ -22,8 +23,8 @@ const staggerClasses = [
 
 const getMetaLabel = (show: Show) => {
   if (show.status === "completed") return "Completed"
-  if (show.status === "watching" && show.currentSeason && show.currentEpisode) {
-    return `S${show.currentSeason}E${show.currentEpisode} · Watching`
+  if (isCurrentlyWatching(show)) {
+    return `S${show.currentSeason!}E${show.currentEpisode!} · Watching`
   }
   if (show.status === "plan") return "Watchlist"
   return `${show.genre} · ${show.year}`
@@ -61,6 +62,7 @@ export const PosterCard = ({
         show={show}
         className="h-full w-full transition-transform duration-500 ease-out group-active:scale-[1.03]"
         rounded="rounded-md"
+        preload={index < 6}
       />
 
       <div
@@ -80,7 +82,7 @@ export const PosterCard = ({
           onClick={handleTrackClick}
           className={`pressable absolute right-2 top-2 z-10 flex h-7 w-7 items-center justify-center rounded-full text-sm leading-none shadow-sm backdrop-blur-sm hover:scale-110 ${
             show.watchlist || show.status === "plan"
-              ? "bg-olive text-bg"
+              ? "bg-olive text-cream"
               : "bg-bg/90 text-rose-deep hover:bg-bg"
           }`}
         >
@@ -92,7 +94,7 @@ export const PosterCard = ({
         <div className="absolute right-2 top-2 z-10 flex gap-1.5">
           {show.liked && (
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-deep text-[11px] text-bg animate-scale-in"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-rose-deep text-[11px] text-cream animate-scale-in"
               aria-label="Liked"
             >
               ♥
@@ -100,7 +102,7 @@ export const PosterCard = ({
           )}
           {show.watched && (
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-olive-deep text-[11px] text-bg animate-scale-in"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-olive-deep text-[11px] text-cream animate-scale-in"
               aria-label="Watched"
             >
               ✓
@@ -108,7 +110,7 @@ export const PosterCard = ({
           )}
           {(show.watchlist || show.status === "plan") && (
             <span
-              className="flex h-6 w-6 items-center justify-center rounded-full bg-olive text-[11px] text-bg animate-scale-in"
+              className="flex h-6 w-6 items-center justify-center rounded-full bg-olive text-[11px] text-cream animate-scale-in"
               aria-label="On watchlist"
             >
               +
@@ -118,10 +120,10 @@ export const PosterCard = ({
       )}
 
       <div className="absolute bottom-0 left-0 right-0 z-[1] p-2.5">
-        <h3 className="font-[family-name:var(--font-anton)] text-sm leading-tight text-bg">
+        <h3 className="font-[family-name:var(--font-anton)] text-sm leading-tight text-cream">
           {show.title}
         </h3>
-        <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[8.5px] uppercase tracking-wider text-bg/75">
+        <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[8.5px] uppercase tracking-wider text-cream/75">
           {getMetaLabel(show)}
         </p>
       </div>

@@ -1,4 +1,5 @@
 import type { ActivityItem, LibraryFilter, Review, Show } from "./types"
+import { isCurrentlyWatching } from "./user-library"
 import { formatReviewDate, getReviewLabel } from "./user-reviews"
 
 export type UserStats = {
@@ -16,7 +17,7 @@ export type LibraryFilterCounts = Record<LibraryFilter, number>
 const libraryShowBase = (shows: Show[]) =>
   shows.filter(
     (show) =>
-      show.status === "watching" ||
+      isCurrentlyWatching(show) ||
       show.status === "completed" ||
       show.liked ||
       show.watchlist
@@ -27,7 +28,7 @@ export const computeLibraryFilterCounts = (shows: Show[]): LibraryFilterCounts =
 
   return {
     all: base.length,
-    watching: base.filter((show) => show.status === "watching").length,
+    watching: base.filter((show) => isCurrentlyWatching(show)).length,
     completed: base.filter((show) => show.status === "completed").length,
     liked: base.filter((show) => show.liked).length,
     watchlist: base.filter((show) => show.watchlist || show.status === "plan").length,
@@ -35,7 +36,7 @@ export const computeLibraryFilterCounts = (shows: Show[]): LibraryFilterCounts =
 }
 
 export const computeUserStats = (shows: Show[], reviews: Review[] = []): UserStats => {
-  const watching = shows.filter((s) => s.status === "watching")
+  const watching = shows.filter((s) => isCurrentlyWatching(s))
   const completed = shows.filter((s) => s.status === "completed")
   const episodesLogged = shows.reduce((total, show) => {
     if (!show.currentEpisode) return total
@@ -78,14 +79,14 @@ export const buildActivityFeed = (shows: Show[], reviews: Review[] = []): Activi
   }
 
   for (const show of shows) {
-    if (show.status === "watching" && show.currentSeason && show.currentEpisode) {
+    if (isCurrentlyWatching(show)) {
       items.push({
         id: `${show.id}-logged`,
         type: "logged",
         showId: show.id,
         showTitle: show.title,
         theme: show.theme,
-        detail: `S${show.currentSeason}E${show.currentEpisode}`,
+        detail: `S${show.currentSeason!}E${show.currentEpisode!}`,
         date: "Recently",
       })
     }
