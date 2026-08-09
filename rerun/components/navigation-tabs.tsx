@@ -4,6 +4,8 @@ import type { TabId } from "@/lib/types"
 export type NavTab = {
   id: TabId
   label: string
+  /** Shorter label for cramped mobile bottom nav */
+  shortLabel?: string
   icon: (active: boolean) => ReactNode
 }
 
@@ -33,6 +35,7 @@ export const navTabs: NavTab[] = [
   {
     id: "library",
     label: "My Shows",
+    shortLabel: "Shows",
     icon: (active) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect
