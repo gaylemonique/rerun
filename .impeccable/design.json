@@ -1,0 +1,279 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-08-09T10:36:00.000Z",
+  "title": "Design System: Rerun",
+  "extensions": {
+    "colorMeta": {
+      "bg": {
+        "role": "neutral",
+        "displayName": "Warm Paper",
+        "canonical": "#f9f6f4",
+        "tonalRamp": ["#3b2c30", "#5c454c", "#8f7680", "#b9a0a8", "#e6d5d8", "#eacfd9", "#f2cecd", "#f9f6f4"]
+      },
+      "panel": {
+        "role": "neutral",
+        "displayName": "Blush Panel",
+        "canonical": "#eacfd9",
+        "tonalRamp": ["#6d454f", "#8f6570", "#b07f8a", "#ce8f9e", "#e0b0bb", "#eacfd9", "#f2dce2", "#f9f0f3"]
+      },
+      "card": {
+        "role": "neutral",
+        "displayName": "Blush Card",
+        "canonical": "#f2cecd",
+        "tonalRamp": ["#6d454f", "#8f6570", "#b07f8a", "#ce9a9a", "#e0b8b6", "#f2cecd", "#f7e0df", "#fbf0ef"]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "Dusty Rose",
+        "canonical": "#ce8f9e",
+        "tonalRamp": ["#452c33", "#6d454f", "#8f6570", "#a96e7b", "#ce8f9e", "#e0b0bb", "#eacfd9", "#f6e8ec"]
+      },
+      "rose-deep": {
+        "role": "primary",
+        "displayName": "Dusty Rose Deep",
+        "canonical": "#a96e7b",
+        "tonalRamp": ["#3b2c30", "#5c3a42", "#7a525c", "#a96e7b", "#ce8f9e", "#e0b0bb", "#eacfd9", "#f6e8ec"]
+      },
+      "olive": {
+        "role": "secondary",
+        "displayName": "Notebook Olive",
+        "canonical": "#818455",
+        "tonalRamp": ["#3d3f22", "#454820", "#656937", "#818455", "#9aa06a", "#b5b88a", "#d4d6b8", "#eef0dc"]
+      },
+      "olive-deep": {
+        "role": "secondary",
+        "displayName": "Olive Deep",
+        "canonical": "#656937",
+        "tonalRamp": ["#2a2c16", "#3d3f22", "#454820", "#656937", "#818455", "#9aa06a", "#b5b88a", "#eef0dc"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Notebook Ink",
+        "canonical": "#3b2c30",
+        "tonalRamp": ["#1a1517", "#3b2c30", "#5c454c", "#8f7680", "#b9a0a8", "#e6d5d8", "#f2e8ea", "#f9f6f4"]
+      },
+      "muted": {
+        "role": "neutral",
+        "displayName": "Faded Quill",
+        "canonical": "#8f7680",
+        "tonalRamp": ["#3b2c30", "#5c454c", "#6f5a62", "#8f7680", "#b9a0a8", "#d4c0c6", "#e6d5d8", "#f3eaed"]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Soft Rule",
+        "canonical": "#e6d5d8",
+        "tonalRamp": ["#8f7680", "#b9a0a8", "#d0bcc2", "#e6d5d8", "#efe4e6", "#f4ecee", "#f7f2f3", "#fbf8f8"]
+      },
+      "cream": {
+        "role": "neutral",
+        "displayName": "Cream",
+        "canonical": "#f9f6f4",
+        "tonalRamp": ["#8f7680", "#b9a0a8", "#d4c0c6", "#e6d5d8", "#f0e6e4", "#f5efed", "#f9f6f4", "#fcfaf9"]
+      },
+      "chrome": {
+        "role": "neutral",
+        "displayName": "Device Chrome",
+        "canonical": "#1a1517",
+        "tonalRamp": ["#100d0e", "#1a1517", "#2e2428", "#3b2c30", "#5c454c", "#8f7680", "#e6d5d8", "#f9f6f4"]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "Onboarding and rare hero moments in Anton."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Screen titles and section headers in Anton."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Inline product titles when Anton would shout."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Descriptions, empty states, and readable copy in Inter."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Nav, filters, buttons, and metadata in Space Mono uppercase."
+      }
+    },
+    "shadows": [
+      {
+        "name": "action-lift",
+        "value": "0 4px 16px rgba(101,105,55,0.32)",
+        "purpose": "Olive primary buttons and Log FAB."
+      },
+      {
+        "name": "ink-lift",
+        "value": "0 4px 16px rgba(59,44,48,0.25)",
+        "purpose": "Ink onboarding CTAs."
+      },
+      {
+        "name": "selection-hush",
+        "value": "0 2px 8px rgba(169,110,123,0.14)",
+        "purpose": "Active nav pills and selected chips."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px rgba(206,143,158,0.15)",
+        "purpose": "Text input focus glow."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-soft",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default state transitions."
+      },
+      {
+        "name": "ease-out-expo",
+        "value": "cubic-bezier(0.16, 1, 0.3, 1)",
+        "purpose": "Sheet enter, scale-in, progress fill."
+      },
+      {
+        "name": "duration-fast",
+        "value": "150ms",
+        "purpose": "Pressable transform and quick color flips."
+      },
+      {
+        "name": "duration-normal",
+        "value": "250ms",
+        "purpose": "Most UI state changes."
+      },
+      {
+        "name": "duration-slow",
+        "value": "400ms",
+        "purpose": "Sheet slide-up and route slide-in."
+      }
+    ],
+    "breakpoints": [
+      { "name": "sm", "value": "640px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Olive commit action — Log episode and confirms.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Log episode</button>",
+      "css": ".ds-btn-primary { background: var(--olive, #818455); color: var(--cream, #f9f6f4); padding: 12px 16px; border: none; border-radius: 9999px; font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; box-shadow: 0 4px 16px rgba(101,105,55,0.25); cursor: pointer; transition: background 150ms cubic-bezier(0.4,0,0.2,1), box-shadow 250ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-primary:hover { background: var(--olive-deep, #656937); box-shadow: 0 6px 18px rgba(101,105,55,0.35); } .ds-btn-primary:focus-visible { outline: 2px solid var(--olive, #818455); outline-offset: 2px; } .ds-btn-primary:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Ink Button",
+      "kind": "button",
+      "refersTo": "button-ink",
+      "description": "High-emphasis onboarding CTA.",
+      "html": "<button class=\"ds-btn-ink\" type=\"button\">Get started</button>",
+      "css": ".ds-btn-ink { background: var(--ink, #3b2c30); color: var(--bg, #f9f6f4); padding: 14px 16px; border: none; border-radius: 9999px; font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; box-shadow: 0 4px 16px rgba(59,44,48,0.25); cursor: pointer; transition: background 150ms cubic-bezier(0.4,0,0.2,1), transform 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-ink:hover { background: color-mix(in srgb, var(--ink, #3b2c30) 90%, black); } .ds-btn-ink:focus-visible { outline: 2px solid var(--rose-deep, #a96e7b); outline-offset: 2px; } .ds-btn-ink:active { transform: scale(0.97); }"
+    },
+    {
+      "name": "Ghost Button",
+      "kind": "button",
+      "refersTo": "button-ghost",
+      "description": "Low-emphasis text action.",
+      "html": "<button class=\"ds-btn-ghost\" type=\"button\">Not now</button>",
+      "css": ".ds-btn-ghost { background: transparent; color: var(--muted, #8f7680); padding: 10px 12px; border: none; border-radius: 9999px; font-family: var(--font-inter), system-ui, sans-serif; font-size: 13px; cursor: pointer; transition: color 150ms cubic-bezier(0.4,0,0.2,1); } .ds-btn-ghost:hover { color: var(--ink, #3b2c30); } .ds-btn-ghost:focus-visible { outline: 2px solid var(--rose-deep, #a96e7b); outline-offset: 2px; }"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip-filter",
+      "description": "Discover/library genre and year filters.",
+      "html": "<div class=\"ds-chip-row\"><button class=\"ds-chip\" type=\"button\">All</button><button class=\"ds-chip ds-chip-active\" type=\"button\">Drama</button><button class=\"ds-chip\" type=\"button\">Comedy</button></div>",
+      "css": ".ds-chip-row { display: flex; gap: 8px; } .ds-chip { background: transparent; color: var(--muted, #8f7680); border: 1px solid var(--rule, #e6d5d8); border-radius: 16px; padding: 8px 14px; font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; transition: background 150ms cubic-bezier(0.4,0,0.2,1), color 150ms, border-color 150ms, box-shadow 150ms; } .ds-chip:hover { border-color: color-mix(in srgb, var(--rose, #ce8f9e) 30%, var(--rule, #e6d5d8)); background: color-mix(in srgb, var(--panel, #eacfd9) 50%, transparent); } .ds-chip-active { background: var(--olive, #818455); color: var(--cream, #f9f6f4); border-color: var(--olive, #818455); box-shadow: 0 2px 8px rgba(101,105,55,0.25); } .ds-chip:focus-visible { outline: 2px solid var(--rose-deep, #a96e7b); outline-offset: 2px; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Compact bordered field with rose focus ring.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Display name</span><input class=\"ds-input\" type=\"text\" placeholder=\"Your name\" /></label>",
+      "css": ".ds-field { display: flex; flex-direction: column; gap: 6px; } .ds-field-label { font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted, #8f7680); } .ds-input { background: var(--bg, #f9f6f4); color: var(--ink, #3b2c30); border: 1px solid var(--rule, #e6d5d8); border-radius: 8px; padding: 8px 10px; font-family: var(--font-inter), system-ui, sans-serif; font-size: 13px; outline: none; transition: border-color 150ms, box-shadow 150ms; } .ds-input::placeholder { color: var(--muted, #8f7680); } .ds-input:focus { border-color: var(--rose, #ce8f9e); box-shadow: 0 0 0 3px rgba(206,143,158,0.15); }"
+    },
+    {
+      "name": "Nav Item Active",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Selected sidebar/bottom-nav item with card pill and rose-deep ink.",
+      "html": "<button class=\"ds-nav-item ds-nav-item-active\" type=\"button\" aria-current=\"page\"><span class=\"ds-nav-icon\" aria-hidden=\"true\"><svg width=\"18\" height=\"18\" viewBox=\"0 0 24 24\" fill=\"none\"><circle cx=\"12\" cy=\"12\" r=\"9\" stroke=\"currentColor\" stroke-width=\"2\"/><circle cx=\"12\" cy=\"12\" r=\"2.5\" fill=\"currentColor\"/></svg></span><span>Discover</span></button>",
+      "css": ".ds-nav-item { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 12px; border: none; border-radius: 12px; background: transparent; color: var(--muted, #8f7680); font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; text-align: left; transition: background 150ms, color 150ms, box-shadow 150ms; } .ds-nav-item:hover { background: color-mix(in srgb, var(--panel, #eacfd9) 60%, transparent); color: var(--ink, #3b2c30); } .ds-nav-item-active { background: var(--card, #f2cecd); color: var(--rose-deep, #a96e7b); box-shadow: 0 2px 8px rgba(169,110,123,0.12); } .ds-nav-icon { display: inline-flex; } .ds-nav-item:focus-visible { outline: 2px solid var(--rose-deep, #a96e7b); outline-offset: 2px; }"
+    },
+    {
+      "name": "Surface Card",
+      "kind": "card",
+      "refersTo": null,
+      "description": "Quiet bordered panel for stats and grouped content.",
+      "html": "<div class=\"ds-card\"><p class=\"ds-card-value\">12</p><p class=\"ds-card-label\">Watching</p></div>",
+      "css": ".ds-card { border: 1px solid var(--rule, #e6d5d8); background: color-mix(in srgb, var(--panel, #eacfd9) 30%, transparent); border-radius: 12px; padding: 16px; text-align: center; } .ds-card-value { margin: 0; font-family: var(--font-anton), Impact, sans-serif; font-size: 26px; color: var(--rose-deep, #a96e7b); letter-spacing: 0.02em; } .ds-card-label { margin: 2px 0 0; font-family: var(--font-space-mono), ui-monospace, monospace; font-size: 8.5px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted, #8f7680); }"
+    },
+    {
+      "name": "Log FAB",
+      "kind": "custom",
+      "refersTo": "button-primary",
+      "description": "Mobile center Log action — olive circle with paper ring.",
+      "html": "<button class=\"ds-log-fab\" type=\"button\" aria-label=\"Log episode\"><svg width=\"22\" height=\"22\" viewBox=\"0 0 24 24\" fill=\"none\" aria-hidden=\"true\"><path d=\"M12 5v14M5 12h14\" stroke=\"currentColor\" stroke-width=\"2.2\" stroke-linecap=\"round\"/></svg></button>",
+      "css": ".ds-log-fab { width: 48px; height: 48px; border: none; border-radius: 9999px; background: var(--olive, #818455); color: var(--cream, #f9f6f4); display: inline-flex; align-items: center; justify-content: center; box-shadow: 0 4px 14px rgba(101,105,55,0.32); box-shadow: 0 4px 14px rgba(101,105,55,0.32); outline: 3px solid var(--bg, #f9f6f4); cursor: pointer; transition: background 150ms, box-shadow 150ms, transform 150ms; } .ds-log-fab:hover { background: var(--olive-deep, #656937); box-shadow: 0 6px 18px rgba(101,105,55,0.4); } .ds-log-fab:focus-visible { outline: 2px solid var(--olive, #818455); outline-offset: 3px; } .ds-log-fab:active { transform: scale(0.97); }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The TV Notebook",
+    "overview": "Rerun feels like a well-kept notebook for television — warm paper, quiet ink, and just enough accent to mark what matters. The interface is product-first: chrome stays soft so posters, titles, and progress can lead. Density is calm; every screen should answer one job without homework energy.\n\nThe system is refined and restrained. Rose marks selection and sentiment; olive marks the sacred log action. Surfaces layer through blush tones rather than heavy chrome. Motion is short and state-driven — 150–250ms for interactions, never orchestrated page theater.\n\nThis system explicitly rejects generic Material bottom bars, loud social-feed chrome, neon dark-mode SaaS aesthetics, and decoration that competes with poster art.",
+    "keyCharacteristics": [
+      "Content first; UI chrome is quiet",
+      "Warm rose + olive restraint (accents for state and action only)",
+      "Editorial type pairing: Anton display, Inter body, Space Mono labels",
+      "Soft tonal layering with light ambient shadows",
+      "Logging always one tap away"
+    ],
+    "rules": [
+      {
+        "name": "The Scarce Accent Rule",
+        "body": "Rose and olive appear for state and action only — never as large decorative fields or gradient washes behind content.",
+        "section": "colors"
+      },
+      {
+        "name": "The Poster Wins Rule",
+        "body": "Interface color must not overpower show artwork. If a chrome treatment fights a poster, remove the chrome.",
+        "section": "colors"
+      },
+      {
+        "name": "The Mono Is Chrome Rule",
+        "body": "Space Mono is for controls and metadata, not paragraphs. Body copy stays Inter.",
+        "section": "typography"
+      },
+      {
+        "name": "The Tracking Floor Rule",
+        "body": "Display letter-spacing never tighter than -0.04em.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat-By-Default Rule",
+        "body": "Surfaces rest flat. Shadows appear for primary action or active selection only — never decorative multi-layer stacks.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep Log (olive) one tap away on every main surface.",
+      "Do use rose-deep for selection/active state and olive for commit actions.",
+      "Do lead with posters and titles; keep chrome quiet.",
+      "Do use Space Mono only for labels/controls; Inter for body; Anton for headlines.",
+      "Do honor prefers-reduced-motion (global reduce already in globals.css).",
+      "Do keep tap targets comfortable (~40px+) on mobile nav and primary actions."
+    ],
+    "donts": [
+      "Don't ship generic Material / stock mobile bottom bars.",
+      "Don't use loud social-feed patterns (flashy badges, neon accents, notification theater).",
+      "Don't drift into neon dark-mode \"crypto/SaaS\" aesthetics.",
+      "Don't add over-decorated chrome that competes with posters and content.",
+      "Don't paint large decorative rose/olive gradients behind content.",
+      "Don't stack multi-layer shadows or glow effects on idle UI.",
+      "Don't use display fonts for buttons, tabs, or data labels.",
+      "Don't invent non-standard nav affordances when a standard tab + primary action will do."
+    ]
+  }
+}
