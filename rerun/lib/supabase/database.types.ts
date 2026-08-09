@@ -17,6 +17,8 @@ export type Database = {
           bio: string | null
           favorite_genres: string[]
           avatar_url: string | null
+          is_private: boolean
+          follows_private: boolean
           created_at: string
           updated_at: string
         }
@@ -27,6 +29,8 @@ export type Database = {
           bio?: string | null
           favorite_genres?: string[]
           avatar_url?: string | null
+          is_private?: boolean
+          follows_private?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -37,6 +41,8 @@ export type Database = {
           bio?: string | null
           favorite_genres?: string[]
           avatar_url?: string | null
+          is_private?: boolean
+          follows_private?: boolean
           created_at?: string
           updated_at?: string
         }
@@ -146,7 +152,23 @@ export type Database = {
       }
     }
     Views: Record<string, never>
-    Functions: Record<string, never>
+    Functions: {
+      rerun_is_username_available: {
+        Args: { p_username: string }
+        Returns: boolean
+      }
+      rerun_change_username: {
+        Args: { p_username: string }
+        Returns: string
+      }
+      rerun_get_follow_counts: {
+        Args: { target_user_id: string }
+        Returns: {
+          followers: number
+          following: number
+        }[]
+      }
+    }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>
   }

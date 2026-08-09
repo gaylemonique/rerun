@@ -1,7 +1,7 @@
 "use client"
 
-import { useState } from "react"
-import { completeProfileSetup } from "@/lib/auth"
+import { useEffect, useState } from "react"
+import { completeProfileSetup, fetchUserProfile, getClaimedUsername } from "@/lib/auth"
 import {
   BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
@@ -10,6 +10,7 @@ import {
   validateDisplayName,
   validateUsername,
 } from "@/lib/security/validation"
+import { createClient } from "@/lib/supabase/client"
 import type { Genre, UserProfile } from "@/lib/types"
 import { AvatarPicker } from "../avatar-picker"
 import { AuthInput } from "./auth-input"
@@ -26,6 +27,15 @@ const genreOptions: Genre[] = [
   "Romance",
 ]
 
+const suggestUsernameFromEmail = (email?: string | null) => {
+  if (!email) return ""
+  const local = email.split("@")[0] ?? ""
+  return local
+    .toLowerCase()
+    .replace(/[^a-z0-9._]/g, "")
+    .slice(0, USERNAME_MAX_LENGTH)
+}
+
 type ProfileSetupScreenProps = {
   onComplete: (profile: UserProfile) => void
 }
@@ -33,6 +43,7 @@ type ProfileSetupScreenProps = {
 export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   const [step, setStep] = useState<1 | 2>(1)
   const [username, setUsername] = useState("")
+  const [usernameLocked, setUsernameLocked] = useState(false)
   const [displayName, setDisplayName] = useState("")
   const [bio, setBio] = useState("")
   const [favoriteGenres, setFavoriteGenres] = useState<Genre[]>([])
@@ -40,6 +51,53 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
+  const [ready, setReady] = useState(false)
+
+  useEffect(() => {
+    const load = async () => {
+      const existing = await fetchUserProfile()
+      const claimedUsername = existing?.username || (await getClaimedUsername()) || ""
+      const supabase = createClient()
+      const { data: { user } } = await supabase.auth.getUser()
+      const meta = user?.user_metadata ?? {}
+
+      if (claimedUsername) {
+        setUsername(claimedUsername)
+        setUsernameLocked(true)
+      } else {
+        setUsername(suggestUsernameFromEmail(user?.email))
+        setUsernameLocked(false)
+      }
+
+      if (existing?.displayName) {
+        setDisplayName(existing.displayName)
+      } else {
+        const googleName =
+          (typeof meta.full_name === "string" && meta.full_name) ||
+          (typeof meta.name === "string" && meta.name) ||
+          ""
+        setDisplayName(googleName)
+      }
+
+      if (existing?.bio) {
+        setBio(existing.bio)
+      }
+
+      if (existing?.avatarUrl) {
+        setAvatarUrl(existing.avatarUrl)
+      } else {
+        const googleAvatar =
+          (typeof meta.avatar_url === "string" && meta.avatar_url) ||
+          (typeof meta.picture === "string" && meta.picture) ||
+          undefined
+        if (googleAvatar) setAvatarUrl(googleAvatar)
+      }
+
+      setReady(true)
+    }
+
+    load()
+  }, [])
 
   const handleToggleGenre = (genre: Genre) => {
     setFavoriteGenres((prev) =>
@@ -52,9 +110,14 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   const handleNext = () => {
     setError(null)
 
-    const usernameError = validateUsername(username)
-    if (usernameError) {
-      setError(usernameError)
+    if (!usernameLocked) {
+      const usernameError = validateUsername(username)
+      if (usernameError) {
+        setError(usernameError)
+        return
+      }
+    } else if (!username) {
+      setError("Username missing. Please sign up again.")
       return
     }
 
@@ -83,7 +146,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
 
     setLoading(true)
     const result = await completeProfileSetup({
-      username: username.trim().toLowerCase(),
+      username: usernameLocked ? undefined : username.trim().toLowerCase(),
       displayName: displayName.trim(),
       favoriteGenres,
       bio,
@@ -97,6 +160,17 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
     }
 
     onComplete(result.profile)
+  }
+
+  if (!ready) {
+    return (
+      <div className="flex h-full min-h-0 flex-col items-center justify-center gap-3 animate-fade-in">
+        <div className="h-8 w-8 animate-pulse-soft rounded-full bg-rose" aria-hidden="true" />
+        <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
+          Loading
+        </p>
+      </div>
+    )
   }
 
   return (
@@ -136,11 +210,13 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                 profile={{
                   id: "setup",
                   email: "",
-                  username: username.trim().toLowerCase(),
+                  username,
                   displayName: displayName.trim() || "?",
                   favoriteGenres: [],
-                  memberSince: new Date().getFullYear().toString(),
+                  createdAt: new Date().toISOString(),
                   avatarUrl,
+                  isPrivate: false,
+                  followsPrivate: false,
                 }}
                 size="lg"
                 editable
@@ -160,15 +236,29 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
             )}
 
             <div className="flex flex-col gap-4">
-              <AuthInput
-                id="username"
-                label="Username"
-                value={username}
-                placeholder="gabe.a"
-                autoComplete="username"
-                maxLength={USERNAME_MAX_LENGTH}
-                onChange={setUsername}
-              />
+              {usernameLocked ? (
+                <div>
+                  <p className="mb-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+                    Username
+                  </p>
+                  <p
+                    className="rounded-xl border border-rule bg-panel/40 px-4 py-3 text-[15px] text-ink"
+                    aria-label={`Username ${username}`}
+                  >
+                    @{username || "…"}
+                  </p>
+                </div>
+              ) : (
+                <AuthInput
+                  id="username"
+                  label="Username"
+                  value={username}
+                  placeholder="gabe.a"
+                  autoComplete="username"
+                  maxLength={USERNAME_MAX_LENGTH}
+                  onChange={setUsername}
+                />
+              )}
               <AuthInput
                 id="display-name"
                 label="Display name"
@@ -209,7 +299,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                   onClick={() => handleToggleGenre(genre)}
                   className={`pressable rounded-2xl border px-4 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
                     selected
-                      ? "border-olive bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.25)]"
+                      ? "border-olive bg-olive text-cream shadow-[0_2px_8px_rgba(101,105,55,0.25)]"
                       : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
                   }`}
                 >
@@ -252,7 +342,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
               type="button"
               disabled={loading}
               onClick={handleComplete}
-              className="pressable flex-[2] rounded-full bg-olive py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-bg shadow-[0_4px_16px_rgba(101,105,55,0.25)] hover:bg-olive-deep disabled:opacity-50"
+              className="pressable flex-[2] rounded-full bg-olive py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-cream shadow-[0_4px_16px_rgba(101,105,55,0.25)] hover:bg-olive-deep disabled:opacity-50"
             >
               {loading ? "Saving..." : "Start watching"}
             </button>

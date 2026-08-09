@@ -4,12 +4,19 @@ import type { Database } from "@/lib/supabase/database.types"
 import {
   validateBio,
   validateDisplayName,
-  validateEmail,
   validatePassword,
   validateUsername,
 } from "@/lib/security/validation"
 
 type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
+
+/** Synthetic email domain so Supabase Auth can store username-based accounts. */
+const AUTH_EMAIL_DOMAIN = "users.rerun.local"
+
+const normalizeUsername = (username: string) => username.trim().toLowerCase()
+
+export const usernameToAuthEmail = (username: string) =>
+  `${normalizeUsername(username)}@${AUTH_EMAIL_DOMAIN}`
 
 const mapProfileRow = (row: RerunProfileRow, email: string): UserProfile => ({
   id: row.id,
@@ -18,9 +25,53 @@ const mapProfileRow = (row: RerunProfileRow, email: string): UserProfile => ({
   displayName: row.display_name ?? "",
   favoriteGenres: (row.favorite_genres ?? []) as Genre[],
   bio: row.bio ?? undefined,
-  memberSince: new Date(row.created_at).getFullYear().toString(),
+  createdAt: row.created_at,
   avatarUrl: row.avatar_url ?? undefined,
+  isPrivate: row.is_private ?? false,
+  followsPrivate: row.follows_private ?? false,
 })
+
+const getUsernameFromUser = (user: {
+  email?: string | null
+  user_metadata?: Record<string, unknown>
+}) => {
+  const fromMeta = user.user_metadata?.username
+  if (typeof fromMeta === "string" && fromMeta.trim()) {
+    return normalizeUsername(fromMeta)
+  }
+
+  const email = user.email ?? ""
+  const suffix = `@${AUTH_EMAIL_DOMAIN}`
+  if (email.endsWith(suffix)) {
+    return email.slice(0, -suffix.length)
+  }
+
+  return null
+}
+
+export const getClaimedUsername = async (): Promise<string | null> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return null
+
+  const { data } = await supabase
+    .from("rerun_profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle()
+
+  if (data?.username) return data.username
+  return getUsernameFromUser(user)
+}
+
+const isUsernameTakenError = (message: string) => {
+  const lower = message.toLowerCase()
+  return (
+    lower.includes("already registered") ||
+    lower.includes("already been registered") ||
+    lower.includes("user already exists")
+  )
+}
 
 export const getInitials = (profile: UserProfile) => {
   const parts = profile.displayName.trim().split(/\s+/)
@@ -48,13 +99,43 @@ export const fetchUserProfile = async (): Promise<UserProfile | null> => {
   return mapProfileRow(data, user.email ?? "")
 }
 
+const claimUsername = async (userId: string, username: string) => {
+  const supabase = createClient()
+  const { error } = await supabase.from("rerun_profiles").upsert({
+    id: userId,
+    username,
+  })
+
+  if (error) {
+    if (error.code === "23505") {
+      return { ok: false as const, error: "That username is already taken." }
+    }
+    return { ok: false as const, error: error.message }
+  }
+
+  return { ok: true as const }
+}
+
+const isUsernameAvailable = async (username: string) => {
+  const supabase = createClient()
+  const { data, error } = await supabase.rpc("rerun_is_username_available", {
+    p_username: username,
+  })
+
+  if (error) {
+    return { ok: false as const, error: error.message }
+  }
+
+  return { ok: true as const, available: Boolean(data) }
+}
+
 export const signUp = async (
-  email: string,
+  username: string,
   password: string
-): Promise<{ ok: true; needsEmailConfirmation?: boolean } | { ok: false; error: string }> => {
-  const emailError = validateEmail(email)
-  if (emailError) {
-    return { ok: false, error: emailError }
+): Promise<{ ok: true } | { ok: false; error: string }> => {
+  const usernameError = validateUsername(username)
+  if (usernameError) {
+    return { ok: false, error: usernameError }
   }
 
   const passwordError = validatePassword(password)
@@ -62,49 +143,69 @@ export const signUp = async (
     return { ok: false, error: passwordError }
   }
 
-  const normalized = email.trim().toLowerCase()
+  const normalized = normalizeUsername(username)
+  const availability = await isUsernameAvailable(normalized)
+  if (!availability.ok) {
+    return { ok: false, error: availability.error }
+  }
+  if (!availability.available) {
+    return { ok: false, error: "That username is already taken." }
+  }
+
   const supabase = createClient()
   const { data, error } = await supabase.auth.signUp({
-    email: normalized,
+    email: usernameToAuthEmail(normalized),
     password,
+    options: {
+      data: { username: normalized },
+    },
   })
 
   if (error) {
+    if (isUsernameTakenError(error.message)) {
+      return { ok: false, error: "That username is already taken." }
+    }
     return { ok: false, error: error.message }
   }
 
-  if (data.session) {
-    return { ok: true }
+  if (!data.session || !data.user) {
+    return {
+      ok: false,
+      error: "Could not create your account. Please try again.",
+    }
   }
 
-  return {
-    ok: true,
-    needsEmailConfirmation: true,
+  const claimed = await claimUsername(data.user.id, normalized)
+  if (!claimed.ok) {
+    await supabase.auth.signOut({ scope: "local" })
+    return claimed
   }
+
+  return { ok: true }
 }
 
 export const logIn = async (
-  email: string,
+  username: string,
   password: string
 ): Promise<{ ok: true } | { ok: false; error: string }> => {
-  const emailError = validateEmail(email)
-  if (emailError) {
-    return { ok: false, error: emailError }
+  const usernameError = validateUsername(username)
+  if (usernameError) {
+    return { ok: false, error: usernameError }
   }
 
   if (!password) {
     return { ok: false, error: "Password is required." }
   }
 
-  const normalized = email.trim().toLowerCase()
+  const normalized = normalizeUsername(username)
   const supabase = createClient()
   const { error } = await supabase.auth.signInWithPassword({
-    email: normalized,
+    email: usernameToAuthEmail(normalized),
     password,
   })
 
   if (error) {
-    return { ok: false, error: error.message }
+    return { ok: false, error: "Invalid username or password." }
   }
 
   return { ok: true }
@@ -117,8 +218,210 @@ export const signOut = async () => {
   await supabase.auth.signOut({ scope: "local" })
 }
 
-export const completeProfileSetup = async (data: {
+const GOOGLE_OAUTH_POPUP_MESSAGE = "rerun-oauth-complete"
+
+export const signInWithGoogle = async (): Promise<
+  { ok: true } | { ok: false; error: string }
+> => {
+  const supabase = createClient()
+  const redirectTo = `${window.location.origin}/auth/callback?popup=1`
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo,
+      skipBrowserRedirect: true,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  })
+
+  if (error || !data.url) {
+    return { ok: false, error: error?.message ?? "Could not start Google sign-in." }
+  }
+
+  const width = 500
+  const height = 650
+  const left = Math.max(0, window.screenX + (window.outerWidth - width) / 2)
+  const top = Math.max(0, window.screenY + (window.outerHeight - height) / 2)
+  const popup = window.open(
+    data.url,
+    "rerun-google-oauth",
+    `popup=yes,width=${width},height=${height},left=${left},top=${top}`
+  )
+
+  if (!popup) {
+    return {
+      ok: false,
+      error: "Popup blocked. Allow popups for this site and try again.",
+    }
+  }
+
+  popup.focus()
+
+  return await new Promise((resolve) => {
+    let settled = false
+
+    const finish = (result: { ok: true } | { ok: false; error: string }) => {
+      if (settled) return
+      settled = true
+      window.removeEventListener("message", handleMessage)
+      window.clearInterval(pollId)
+      window.clearTimeout(timeoutId)
+      if (!popup.closed) {
+        popup.close()
+      }
+      resolve(result)
+    }
+
+    const handleMessage = async (event: MessageEvent) => {
+      if (event.origin !== window.location.origin) return
+      if (!event.data || event.data.type !== GOOGLE_OAUTH_POPUP_MESSAGE) return
+
+      if (!event.data.ok) {
+        finish({
+          ok: false,
+          error: typeof event.data.error === "string"
+            ? event.data.error
+            : "Google sign-in failed.",
+        })
+        return
+      }
+
+      const { data: { user }, error: userError } = await supabase.auth.getUser()
+      if (userError || !user) {
+        finish({
+          ok: false,
+          error: "Signed in, but session was not found. Please try again.",
+        })
+        return
+      }
+
+      finish({ ok: true })
+    }
+
+    window.addEventListener("message", handleMessage)
+
+    const pollId = window.setInterval(() => {
+      if (!popup.closed) return
+
+      window.setTimeout(async () => {
+        if (settled) return
+        const { data: { user } } = await supabase.auth.getUser()
+        if (user) {
+          finish({ ok: true })
+          return
+        }
+        finish({ ok: false, error: "Google sign-in was cancelled." })
+      }, 500)
+    }, 400)
+
+    const timeoutId = window.setTimeout(() => {
+      finish({ ok: false, error: "Google sign-in timed out. Please try again." })
+    }, 120_000)
+  })
+}
+
+export const changeUsername = async (
   username: string
+): Promise<{ ok: true; username: string } | { ok: false; error: string }> => {
+  const usernameError = validateUsername(username)
+  if (usernameError) {
+    return { ok: false, error: usernameError }
+  }
+
+  const normalized = normalizeUsername(username)
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { ok: false, error: "Session expired. Please log in again." }
+  }
+
+  const current = await getClaimedUsername()
+  if (current === normalized) {
+    return { ok: true, username: normalized }
+  }
+
+  const { data, error } = await supabase.rpc("rerun_change_username", {
+    p_username: normalized,
+  })
+
+  if (error) {
+    const message = error.message || "Could not update username."
+    if (message.toLowerCase().includes("already taken")) {
+      return { ok: false, error: "That username is already taken." }
+    }
+    return { ok: false, error: message }
+  }
+
+  return { ok: true, username: (data as string) || normalized }
+}
+
+export const updateBio = async (
+  bio: string
+): Promise<{ ok: true; bio?: string } | { ok: false; error: string }> => {
+  const bioError = validateBio(bio)
+  if (bioError) {
+    return { ok: false, error: bioError }
+  }
+
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { ok: false, error: "Session expired. Please log in again." }
+  }
+
+  const trimmed = bio.trim()
+  const { error } = await supabase
+    .from("rerun_profiles")
+    .update({ bio: trimmed || null })
+    .eq("id", user.id)
+
+  if (error) {
+    return { ok: false, error: error.message || "Could not update bio." }
+  }
+
+  return { ok: true, bio: trimmed || undefined }
+}
+
+export const updatePrivacySettings = async (settings: {
+  isPrivate: boolean
+  followsPrivate: boolean
+}): Promise<
+  | { ok: true; isPrivate: boolean; followsPrivate: boolean }
+  | { ok: false; error: string }
+> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { ok: false, error: "Session expired. Please log in again." }
+  }
+
+  const { error } = await supabase
+    .from("rerun_profiles")
+    .update({
+      is_private: settings.isPrivate,
+      follows_private: settings.followsPrivate,
+    })
+    .eq("id", user.id)
+
+  if (error) {
+    return { ok: false, error: error.message || "Could not update privacy settings." }
+  }
+
+  return {
+    ok: true,
+    isPrivate: settings.isPrivate,
+    followsPrivate: settings.followsPrivate,
+  }
+}
+
+export const completeProfileSetup = async (data: {
+  username?: string
   displayName: string
   favoriteGenres: Genre[]
   bio?: string
@@ -127,13 +430,8 @@ export const completeProfileSetup = async (data: {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
 
-  if (!user?.email) {
+  if (!user) {
     return { ok: false, error: "Session expired. Please log in again." }
-  }
-
-  const usernameError = validateUsername(data.username)
-  if (usernameError) {
-    return { ok: false, error: usernameError }
   }
 
   const displayNameError = validateDisplayName(data.displayName)
@@ -146,14 +444,44 @@ export const completeProfileSetup = async (data: {
     return { ok: false, error: bioError }
   }
 
-  const username = data.username.trim().toLowerCase()
+  const { data: existing } = await supabase
+    .from("rerun_profiles")
+    .select("username")
+    .eq("id", user.id)
+    .maybeSingle()
+
+  const username =
+    existing?.username ??
+    (data.username ? normalizeUsername(data.username) : null) ??
+    getUsernameFromUser(user)
+
+  if (!username) {
+    return { ok: false, error: "Choose a username." }
+  }
+
+  const usernameError = validateUsername(username)
+  if (usernameError) {
+    return { ok: false, error: usernameError }
+  }
+
+  const normalizedUsername = normalizeUsername(username)
   const displayName = data.displayName.trim()
+
+  if (!existing?.username || existing.username !== normalizedUsername) {
+    const availability = await isUsernameAvailable(normalizedUsername)
+    if (!availability.ok) {
+      return { ok: false, error: availability.error }
+    }
+    if (!availability.available && existing?.username !== normalizedUsername) {
+      return { ok: false, error: "That username is already taken." }
+    }
+  }
 
   const { data: profileRow, error } = await supabase
     .from("rerun_profiles")
     .upsert({
       id: user.id,
-      username,
+      username: normalizedUsername,
       display_name: displayName,
       bio: data.bio?.trim() || null,
       favorite_genres: data.favoriteGenres,
@@ -169,7 +497,11 @@ export const completeProfileSetup = async (data: {
     return { ok: false, error: error.message }
   }
 
-  return { ok: true, profile: mapProfileRow(profileRow, user.email) }
+  await supabase.auth.updateUser({
+    data: { username: normalizedUsername },
+  })
+
+  return { ok: true, profile: mapProfileRow(profileRow, user.email ?? "") }
 }
 
 export type AuthBootstrap =

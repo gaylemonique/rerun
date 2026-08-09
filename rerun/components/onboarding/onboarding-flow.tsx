@@ -7,6 +7,13 @@ import {
   isProfileComplete,
   signOut,
 } from "@/lib/auth"
+import {
+  clearAppRoute,
+  DEFAULT_ONBOARDING_ROUTE,
+  syncOnboardingRoute,
+  type AppRouteState,
+  type OnboardingRouteState,
+} from "@/lib/app-route"
 import type { AuthMode, OnboardingStep, UserProfile } from "@/lib/types"
 import { RerunApp } from "../rerun-app"
 import { AppShell } from "../app-shell"
@@ -14,10 +21,18 @@ import { AuthScreen } from "./auth-screen"
 import { ProfileSetupScreen } from "./profile-setup-screen"
 import { WelcomeScreen } from "./welcome-screen"
 
-export const OnboardingFlow = () => {
+type OnboardingFlowProps = {
+  initialAppRoute?: AppRouteState
+  initialOnboardingRoute?: OnboardingRouteState
+}
+
+export const OnboardingFlow = ({
+  initialAppRoute,
+  initialOnboardingRoute = DEFAULT_ONBOARDING_ROUTE,
+}: OnboardingFlowProps) => {
   const [ready, setReady] = useState(false)
-  const [step, setStep] = useState<OnboardingStep>("welcome")
-  const [authMode, setAuthMode] = useState<AuthMode>("signup")
+  const [step, setStep] = useState<OnboardingStep>(initialOnboardingRoute.step)
+  const [authMode, setAuthMode] = useState<AuthMode>(initialOnboardingRoute.mode)
   const [profile, setProfile] = useState<UserProfile | null>(null)
 
   useEffect(() => {
@@ -27,6 +42,11 @@ export const OnboardingFlow = () => {
         setProfile(auth.profile)
       } else if (auth.status === "profile-setup") {
         setStep("profile-setup")
+      } else if (
+        initialOnboardingRoute.step === "auth" ||
+        initialOnboardingRoute.step === "welcome"
+      ) {
+        setStep(initialOnboardingRoute.step)
       } else {
         setStep("welcome")
       }
@@ -34,9 +54,14 @@ export const OnboardingFlow = () => {
     }
 
     init()
-  }, [])
+  }, [initialOnboardingRoute.step])
 
   const isAuthenticated = isProfileComplete(profile)
+
+  useEffect(() => {
+    if (!ready || isAuthenticated) return
+    syncOnboardingRoute({ step, mode: authMode })
+  }, [ready, isAuthenticated, step, authMode])
 
   const handleGetStarted = useCallback(() => {
     setAuthMode("signup")
@@ -56,6 +81,7 @@ export const OnboardingFlow = () => {
 
     const existing = await fetchUserProfile()
     if (isProfileComplete(existing)) {
+      clearAppRoute()
       setProfile(existing)
       return
     }
@@ -64,6 +90,7 @@ export const OnboardingFlow = () => {
   }, [])
 
   const handleProfileComplete = useCallback((completed: UserProfile) => {
+    clearAppRoute()
     setProfile(completed)
   }, [])
 
@@ -73,13 +100,21 @@ export const OnboardingFlow = () => {
 
   const handleSignOut = useCallback(async () => {
     await signOut()
+    clearAppRoute()
     setProfile(null)
     setStep("welcome")
   }, [])
 
   if (!ready) {
     return (
-      <AppShell variant="auth">
+      <AppShell
+        sidebar={
+          <aside
+            className="hidden h-full w-64 shrink-0 border-r border-rule bg-bg lg:flex"
+            aria-hidden="true"
+          />
+        }
+      >
         <div className="flex flex-1 flex-col items-center justify-center gap-3">
           <div className="h-8 w-8 animate-pulse-soft rounded-full bg-rose" aria-hidden="true" />
           <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
@@ -91,7 +126,13 @@ export const OnboardingFlow = () => {
   }
 
   if (isAuthenticated && profile) {
-    return <RerunApp profile={profile} onSignOut={handleSignOut} />
+    return (
+      <RerunApp
+        profile={profile}
+        initialRoute={initialAppRoute}
+        onSignOut={handleSignOut}
+      />
+    )
   }
 
   return (
@@ -107,6 +148,7 @@ export const OnboardingFlow = () => {
             initialMode={authMode}
             onBack={handleBackToWelcome}
             onSuccess={handleAuthSuccess}
+            onModeChange={setAuthMode}
           />
         </div>
       )}
