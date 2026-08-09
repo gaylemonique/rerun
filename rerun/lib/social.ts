@@ -8,7 +8,7 @@ type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
 type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
 
 const PUBLIC_PROFILE_COLUMNS =
-  "id, username, display_name, bio, favorite_genres, avatar_url, created_at, updated_at"
+  "id, username, display_name, bio, favorite_genres, avatar_url, is_private, follows_private, created_at, updated_at"
 
 const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   id: row.id,
@@ -16,9 +16,22 @@ const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   displayName: row.display_name ?? "",
   bio: row.bio ?? undefined,
   favoriteGenres: (row.favorite_genres ?? []) as Genre[],
-  memberSince: new Date(row.created_at).getFullYear().toString(),
+  createdAt: row.created_at,
   avatarUrl: row.avatar_url ?? undefined,
+  isPrivate: row.is_private ?? false,
+  followsPrivate: row.follows_private ?? false,
 })
+
+export const canViewProfileContent = (
+  profile: Pick<PublicProfile, "id" | "isPrivate">,
+  viewerId: string,
+  isFollowing: boolean
+) => profile.id === viewerId || !profile.isPrivate || isFollowing
+
+export const canViewFollowList = (
+  profile: Pick<PublicProfile, "id" | "followsPrivate">,
+  viewerId: string
+) => profile.id === viewerId || !profile.followsPrivate
 
 const formatRelativeDate = (isoDate: string) => {
   const date = new Date(isoDate)
@@ -46,6 +59,17 @@ const mergeShowRow = (show: Show, row: RerunUserShowRow): Show => ({
 
 export const fetchFollowCounts = async (userId: string): Promise<FollowCounts> => {
   const supabase = createClient()
+
+  const { data, error } = await supabase.rpc("rerun_get_follow_counts", {
+    target_user_id: userId,
+  })
+
+  if (!error && data?.[0]) {
+    return {
+      followers: Number(data[0].followers ?? 0),
+      following: Number(data[0].following ?? 0),
+    }
+  }
 
   const [followersResult, followingResult] = await Promise.all([
     supabase
@@ -96,35 +120,6 @@ export const searchUsers = async (
     .not("display_name", "is", null)
     .order("username")
     .limit(20)
-
-  if (error || !profiles?.length) return []
-
-  const { data: followingRows } = await supabase
-    .from("rerun_follows")
-    .select("following_id")
-    .eq("follower_id", currentUserId)
-
-  const followingIds = new Set((followingRows ?? []).map((row) => row.following_id))
-
-  return profiles
-    .filter((row) => row.username && row.display_name)
-    .map((row) => ({
-      ...mapPublicProfile(row),
-      isFollowing: followingIds.has(row.id),
-    }))
-}
-
-export const fetchSuggestedUsers = async (currentUserId: string): Promise<UserSearchResult[]> => {
-  const supabase = createClient()
-
-  const { data: profiles, error } = await supabase
-    .from("rerun_profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .neq("id", currentUserId)
-    .not("username", "is", null)
-    .not("display_name", "is", null)
-    .order("created_at", { ascending: false })
-    .limit(12)
 
   if (error || !profiles?.length) return []
 
@@ -278,9 +273,32 @@ export const fetchFollowingActivity = async (
 
 export const fetchFollowList = async (
   userId: string,
-  type: "followers" | "following"
-): Promise<PublicProfile[]> => {
+  type: "followers" | "following",
+  currentUserId: string
+): Promise<{ allowed: boolean; users: UserSearchResult[] }> => {
   const supabase = createClient()
+
+  const { data: targetProfile } = await supabase
+    .from("rerun_profiles")
+    .select("id, follows_private")
+    .eq("id", userId)
+    .maybeSingle()
+
+  if (!targetProfile) {
+    return { allowed: false, users: [] }
+  }
+
+  const allowed = canViewFollowList(
+    {
+      id: targetProfile.id,
+      followsPrivate: targetProfile.follows_private ?? false,
+    },
+    currentUserId
+  )
+
+  if (!allowed) {
+    return { allowed: false, users: [] }
+  }
 
   const { data: followRows, error } = await supabase
     .from("rerun_follows")
@@ -289,7 +307,7 @@ export const fetchFollowList = async (
     .order("created_at", { ascending: false })
     .limit(50)
 
-  if (error || !followRows?.length) return []
+  if (error || !followRows?.length) return { allowed: true, users: [] }
 
   const userIds = followRows.map((row) => {
     if (type === "followers") {
@@ -298,14 +316,35 @@ export const fetchFollowList = async (
     return (row as { following_id: string }).following_id
   })
 
-  const { data: profiles } = await supabase
-    .from("rerun_profiles")
-    .select(PUBLIC_PROFILE_COLUMNS)
-    .in("id", userIds)
+  const [{ data: profiles }, { data: followingRows }] = await Promise.all([
+    supabase
+      .from("rerun_profiles")
+      .select(PUBLIC_PROFILE_COLUMNS)
+      .in("id", userIds),
+    supabase
+      .from("rerun_follows")
+      .select("following_id")
+      .eq("follower_id", currentUserId),
+  ])
 
-  if (!profiles?.length) return []
+  if (!profiles?.length) return { allowed: true, users: [] }
 
-  return profiles
-    .filter((row) => row.username && row.display_name)
-    .map(mapPublicProfile)
+  const followingIds = new Set((followingRows ?? []).map((row) => row.following_id))
+
+  const profileById = new Map(
+    profiles
+      .filter((row) => row.username && row.display_name)
+      .map((row) => [row.id, mapPublicProfile(row)])
+  )
+
+  return {
+    allowed: true,
+    users: userIds
+      .map((id) => profileById.get(id))
+      .filter((profile): profile is PublicProfile => Boolean(profile))
+      .map((profile) => ({
+        ...profile,
+        isFollowing: followingIds.has(profile.id),
+      })),
+  }
 }

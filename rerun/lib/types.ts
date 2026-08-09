@@ -88,8 +88,11 @@ export type PublicProfile = {
   displayName: string
   bio?: string
   favoriteGenres: Genre[]
-  memberSince: string
+  /** ISO timestamptz from rerun_profiles.created_at */
+  createdAt: string
   avatarUrl?: string
+  isPrivate: boolean
+  followsPrivate: boolean
 }
 
 export type FollowCounts = {
@@ -101,11 +104,12 @@ export type UserSearchResult = PublicProfile & {
   isFollowing: boolean
 }
 
-export type TabId = "discover" | "library" | "activity" | "profile"
+export type TabId = "discover" | "library" | "activity" | "people" | "profile"
 
 export type LibraryFilter = "all" | "watching" | "completed" | "liked" | "watchlist"
 
-export type GenreFilter = "All" | Genre | "2026" | "2025"
+/** Four-digit year strings (e.g. "2024") are valid discover year filters */
+export type GenreFilter = "All" | Genre | `${number}`
 
 export type UserProfile = {
   id: string
@@ -114,8 +118,11 @@ export type UserProfile = {
   displayName: string
   favoriteGenres: Genre[]
   bio?: string
-  memberSince: string
+  /** ISO timestamptz from rerun_profiles.created_at */
+  createdAt: string
   avatarUrl?: string
+  isPrivate: boolean
+  followsPrivate: boolean
 }
 
 export type OnboardingStep = "welcome" | "auth" | "profile-setup"
