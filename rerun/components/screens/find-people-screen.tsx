@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react"
 import {
-  fetchSuggestedUsers,
+  fetchFollowList,
   followUser,
   searchUsers,
   unfollowUser,
@@ -10,35 +10,37 @@ import {
 import type { PublicProfile, UserProfile, UserSearchResult } from "@/lib/types"
 import { useDebouncedValue } from "@/lib/tmdb/hooks"
 import { MobileHeader } from "../mobile-header"
-import { UserAvatar } from "../user-avatar"
+import { UserRow } from "../user-row"
 
 type FindPeopleScreenProps = {
   profile: UserProfile
-  onBack: () => void
   onViewProfile: (profile: PublicProfile) => void
+  onBack?: () => void
+  initialQuery?: string
 }
 
 export const FindPeopleScreen = ({
   profile,
-  onBack,
   onViewProfile,
+  onBack,
+  initialQuery = "",
 }: FindPeopleScreenProps) => {
-  const [searchQuery, setSearchQuery] = useState("")
+  const [searchQuery, setSearchQuery] = useState(initialQuery)
   const [results, setResults] = useState<UserSearchResult[]>([])
-  const [suggested, setSuggested] = useState<UserSearchResult[]>([])
+  const [followers, setFollowers] = useState<UserSearchResult[]>([])
   const [loading, setLoading] = useState(true)
   const [searching, setSearching] = useState(false)
 
   const debouncedQuery = useDebouncedValue(searchQuery)
 
   useEffect(() => {
-    const loadSuggested = async () => {
+    const loadFollowers = async () => {
       setLoading(true)
-      const users = await fetchSuggestedUsers(profile.id)
-      setSuggested(users)
+      const result = await fetchFollowList(profile.id, "followers", profile.id)
+      setFollowers(result.users)
       setLoading(false)
     }
-    loadSuggested()
+    loadFollowers()
   }, [profile.id])
 
   useEffect(() => {
@@ -71,21 +73,21 @@ export const FindPeopleScreen = ({
         )
 
       setResults(toggle)
-      setSuggested(toggle)
+      setFollowers(toggle)
     },
     []
   )
 
-  const displayUsers = debouncedQuery.trim() ? results : suggested
+  const displayUsers = debouncedQuery.trim() ? results : followers
   const isLoading = debouncedQuery.trim() ? searching : loading
 
   return (
     <div className="flex min-h-full flex-col bg-bg">
       <MobileHeader
         profile={profile}
-        title="Find People"
-        subtitle="Follow friends to see what they're watching"
-        showBack
+        title="People"
+        subtitle="Search by username or name"
+        showBack={Boolean(onBack)}
         onBack={onBack}
         showSearch
         searchPlaceholder="Search by username or name..."
@@ -95,7 +97,7 @@ export const FindPeopleScreen = ({
 
       <section className="px-4 py-5 lg:px-6">
         <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-          {debouncedQuery.trim() ? "Results" : "Suggested"}
+          {debouncedQuery.trim() ? "Results" : "Your followers"}
         </h2>
 
         {isLoading && (
@@ -113,7 +115,7 @@ export const FindPeopleScreen = ({
           <p className="mt-4 rounded-xl border border-rule bg-panel/30 p-5 text-[13px] text-muted">
             {debouncedQuery.trim()
               ? "No users found. Try a different search."
-              : "No other members yet. Check back soon."}
+              : "No followers yet. Search above to find people."}
           </p>
         )}
 
@@ -130,55 +132,5 @@ export const FindPeopleScreen = ({
         </div>
       </section>
     </div>
-  )
-}
-
-type UserRowProps = {
-  user: UserSearchResult
-  index: number
-  onViewProfile: () => void
-  onToggleFollow: () => void
-}
-
-const UserRow = ({ user, index, onViewProfile, onToggleFollow }: UserRowProps) => {
-  const stagger = ["stagger-1", "stagger-2", "stagger-3", "stagger-4", "stagger-5", "stagger-6"][
-    Math.min(index, 5)
-  ]
-
-  return (
-    <article
-      className={`flex items-center gap-3 rounded-xl border border-rule bg-bg p-3 animate-slide-in-left ${stagger}`}
-    >
-      <button
-        type="button"
-        onClick={onViewProfile}
-        className="pressable flex min-w-0 flex-1 items-center gap-3 text-left"
-        aria-label={`View ${user.displayName}'s profile`}
-      >
-        <UserAvatar profile={user} size="md" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-ink">{user.displayName}</p>
-          <p className="truncate font-[family-name:var(--font-space-mono)] text-[10px] text-muted">
-            @{user.username}
-          </p>
-          {user.bio && (
-            <p className="mt-0.5 line-clamp-1 text-[12px] text-muted">{user.bio}</p>
-          )}
-        </div>
-      </button>
-
-      <button
-        type="button"
-        onClick={onToggleFollow}
-        aria-label={user.isFollowing ? `Unfollow ${user.displayName}` : `Follow ${user.displayName}`}
-        className={`pressable shrink-0 rounded-full px-4 py-2 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider transition-colors ${
-          user.isFollowing
-            ? "border border-rule text-muted hover:border-rose/30 hover:text-ink"
-            : "bg-olive text-bg hover:bg-olive-deep"
-        }`}
-      >
-        {user.isFollowing ? "Following" : "Follow"}
-      </button>
-    </article>
   )
 }

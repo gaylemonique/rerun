@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from "next/server"
 import { withAuthenticatedTmdbRoute } from "@/lib/api/tmdb-route"
-import { currentYearFilter, discoverFilterOptions } from "@/lib/constants"
+import { allDiscoverFilterOptions } from "@/lib/constants"
 import { discoverTv } from "@/lib/tmdb/client"
 import { mapGenreFilterToTmdbId } from "@/lib/tmdb/genres"
 import { mapTmdbShowToShow } from "@/lib/tmdb/mappers"
 import type { GenreFilter } from "@/lib/types"
 
-const allowedFilters = new Set(discoverFilterOptions.map((option) => option.value))
+const allowedFilters = new Set(allDiscoverFilterOptions.map((option) => option.value))
+const isYearFilter = (filter: string): boolean => /^\d{4}$/.test(filter)
 
 export const GET = async (request: NextRequest) =>
   withAuthenticatedTmdbRoute(async () => {
@@ -22,8 +23,8 @@ export const GET = async (request: NextRequest) =>
       params.with_genres = genreId
     }
 
-    if (filter === currentYearFilter) {
-      params.first_air_date_year = Number(currentYearFilter)
+    if (isYearFilter(filter)) {
+      params.first_air_date_year = Number(filter)
     }
 
     const data = await discoverTv(params)

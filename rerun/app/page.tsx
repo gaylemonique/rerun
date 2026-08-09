@@ -1,9 +1,19 @@
 import { OnboardingFlow } from "@/components/onboarding/onboarding-flow"
+import { parseAppRoute, parseOnboardingRoute } from "@/lib/app-route"
 
-export default function Home() {
+type HomeProps = {
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>
+}
+
+export default async function Home({ searchParams }: HomeProps) {
+  const params = await searchParams
+
   return (
     <div className="flex h-full w-full min-h-0 justify-center">
-      <OnboardingFlow />
+      <OnboardingFlow
+        initialAppRoute={parseAppRoute(params)}
+        initialOnboardingRoute={parseOnboardingRoute(params)}
+      />
     </div>
   )
 }

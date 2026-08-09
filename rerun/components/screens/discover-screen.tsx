@@ -1,6 +1,6 @@
 "use client"
 
-import { discoverFilterOptions } from "@/lib/constants"
+import { discoverFilterOptions, yearFilterOptions } from "@/lib/constants"
 import type { GenreFilter, Show, UserProfile } from "@/lib/types"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
@@ -37,6 +37,7 @@ const getEmptyMessage = (activeFilter: GenreFilter, hasSearch: boolean) => {
 
   const filterLabel =
     discoverFilterOptions.find((option) => option.value === activeFilter)?.label ??
+    yearFilterOptions.find((option) => option.value === activeFilter)?.label ??
     activeFilter
 
   return {
@@ -88,6 +89,11 @@ export const DiscoverScreen = ({
         onChange={onFilterChange}
         variant="olive"
         ariaLabel="Genre filters"
+        dropdown={{
+          label: "Year",
+          options: yearFilterOptions,
+          ariaLabel: "Filter by year",
+        }}
       />
 
       {searchOverridesFilter && (

@@ -67,7 +67,7 @@ export const BottomNav = ({ activeTab, onTabChange, onLogPress }: BottomNavProps
             type="button"
             aria-label="Log episode"
             onClick={onLogPress}
-            className="pressable flex h-12 w-12 -translate-y-3 items-center justify-center rounded-full bg-olive text-xl font-light text-bg shadow-[0_4px_16px_rgba(101,105,55,0.35)] hover:shadow-[0_6px_20px_rgba(101,105,55,0.45)] active:scale-95"
+            className="pressable flex h-12 w-12 -translate-y-3 items-center justify-center rounded-full bg-olive text-xl font-light text-cream shadow-[0_4px_16px_rgba(101,105,55,0.35)] hover:shadow-[0_6px_20px_rgba(101,105,55,0.45)] active:scale-95"
           >
             +
           </button>

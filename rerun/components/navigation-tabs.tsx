@@ -32,7 +32,7 @@ export const navTabs: NavTab[] = [
   },
   {
     id: "library",
-    label: "Shows",
+    label: "My Shows",
     icon: (active) => (
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <rect
@@ -63,6 +63,40 @@ export const navTabs: NavTab[] = [
       <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path
           d="M4 6h16M4 12h10M4 18h14"
+          stroke="currentColor"
+          strokeWidth={active ? 2.2 : 1.6}
+          strokeLinecap="round"
+        />
+      </svg>
+    ),
+  },
+  {
+    id: "people",
+    label: "People",
+    icon: (active) => (
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <circle
+          cx="9"
+          cy="8"
+          r="3.2"
+          stroke="currentColor"
+          strokeWidth={active ? 2.2 : 1.6}
+        />
+        <path
+          d="M3.5 19c0-2.8 2.5-5 5.5-5s5.5 2.2 5.5 5"
+          stroke="currentColor"
+          strokeWidth={active ? 2.2 : 1.6}
+          strokeLinecap="round"
+        />
+        <circle
+          cx="17"
+          cy="9"
+          r="2.4"
+          stroke="currentColor"
+          strokeWidth={active ? 2.2 : 1.6}
+        />
+        <path
+          d="M14.2 19c.4-2 2-3.5 4.3-3.5 1.2 0 2.3.4 3 .1"
           stroke="currentColor"
           strokeWidth={active ? 2.2 : 1.6}
           strokeLinecap="round"

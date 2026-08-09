@@ -192,7 +192,7 @@ const FollowingFeed = ({
         <button
           type="button"
           onClick={onFindPeople}
-          className="pressable mt-4 rounded-full bg-olive px-5 py-2.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-olive-deep"
+          className="pressable mt-4 rounded-full bg-olive px-5 py-2.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-cream hover:bg-olive-deep"
         >
           Find people to follow
         </button>
@@ -304,7 +304,9 @@ const SocialActivityCard = ({ item, index, onViewProfile }: SocialActivityCardPr
           username: item.username,
           displayName: item.displayName,
           favoriteGenres: [],
-          memberSince: "",
+          createdAt: "",
+          isPrivate: false,
+          followsPrivate: false,
         }}
         size="sm"
       />

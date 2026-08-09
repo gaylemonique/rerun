@@ -5,8 +5,14 @@ import { signOut, getInitials } from "@/lib/auth"
 import { AppShell } from "./app-shell"
 import { DesktopSidebar } from "./desktop-sidebar"
 import {
+  DEFAULT_APP_ROUTE,
+  syncAppRoute,
+  type AppRouteState,
+} from "@/lib/app-route"
+import {
   fetchDiscoverShows,
   fetchLibraryShows,
+  fetchShowDetail,
   useDebouncedValue,
 } from "@/lib/tmdb/hooks"
 import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
@@ -15,6 +21,7 @@ import {
   computeLogEpisodeUpdate,
   computeUndoEpisodeUpdate,
   fetchUserShowStates,
+  isCurrentlyWatching,
   mergeUserState,
   mergeUserStates,
   saveUserShowState,
@@ -36,26 +43,29 @@ import {
   mergeReviewsWithShows,
   saveReview,
 } from "@/lib/user-reviews"
+import { AppNavProvider } from "./app-nav"
 import { BottomNav } from "./bottom-nav"
 import { EditWatchlistSheet } from "./edit-watchlist-sheet"
 import { LogEpisodeSheet } from "./log-episode-sheet"
 import { ActivityScreen } from "./screens/activity-screen"
 import { DiscoverScreen } from "./screens/discover-screen"
 import { FindPeopleScreen } from "./screens/find-people-screen"
+import { FollowListScreen } from "./screens/follow-list-screen"
 import { LibraryScreen } from "./screens/library-screen"
 import { ProfileScreen } from "./screens/profile-screen"
 import { PublicProfileScreen } from "./screens/public-profile-screen"
+import { SettingsScreen } from "./screens/settings-screen"
 import { ShowDetailScreen } from "./screens/show-detail-screen"
 import { WriteReviewSheet } from "./write-review-sheet"
 
 const filterLibraryShows = (shows: Show[], filter: LibraryFilter, query: string) => {
   let result = shows.filter(
-    (s) => s.status === "watching" || s.status === "completed" || s.liked || s.watchlist
+    (s) => isCurrentlyWatching(s) || s.status === "completed" || s.liked || s.watchlist
   )
 
   switch (filter) {
     case "watching":
-      result = result.filter((s) => s.status === "watching")
+      result = result.filter((s) => isCurrentlyWatching(s))
       break
     case "completed":
       result = result.filter((s) => s.status === "completed")
@@ -79,15 +89,20 @@ const filterLibraryShows = (shows: Show[], filter: LibraryFilter, query: string)
 type RerunAppProps = {
   profile: UserProfile
   onSignOut: () => void
+  initialRoute?: AppRouteState
 }
 
-export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) => {
+export const RerunApp = ({
+  profile: initialProfile,
+  onSignOut,
+  initialRoute = DEFAULT_APP_ROUTE,
+}: RerunAppProps) => {
   const [profile, setProfile] = useState(initialProfile)
 
   useEffect(() => {
     setProfile(initialProfile)
   }, [initialProfile])
-  const [activeTab, setActiveTab] = useState<TabId>("discover")
+  const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab)
   const [selectedShow, setSelectedShow] = useState<Show | null>(null)
   const [logSheetOpen, setLogSheetOpen] = useState(false)
   const [watchlistSheetOpen, setWatchlistSheetOpen] = useState(false)
@@ -112,8 +127,24 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
     season?: number
     episode?: number
   } | null>(null)
-  const [findPeopleOpen, setFindPeopleOpen] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(
+    initialRoute.overlay === "settings"
+  )
   const [viewedProfile, setViewedProfile] = useState<PublicProfile | null>(null)
+  const [followList, setFollowList] = useState<{
+    userId: string
+    type: "followers" | "following"
+  } | null>(
+    initialRoute.follows
+      ? {
+          userId: initialRoute.userId ?? initialProfile.id,
+          type: initialRoute.follows,
+        }
+      : null
+  )
+  const [routeRestored, setRouteRestored] = useState(
+    !initialRoute.showId && !(initialRoute.userId && !initialRoute.follows)
+  )
   const [followCounts, setFollowCounts] = useState<FollowCounts>({
     followers: 0,
     following: 0,
@@ -150,9 +181,77 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
   }, [profile.id])
 
   useEffect(() => {
+    let cancelled = false
+
+    const restoreRoute = async () => {
+      if (initialRoute.userId && initialRoute.userId !== profile.id) {
+        const publicProfile = await fetchPublicProfile(initialRoute.userId)
+        if (!cancelled && publicProfile) {
+          setViewedProfile(publicProfile)
+        }
+      }
+
+      if (
+        initialRoute.showId &&
+        !initialRoute.overlay &&
+        !initialRoute.follows &&
+        !initialRoute.userId
+      ) {
+        try {
+          const show = await fetchShowDetail(initialRoute.showId)
+          if (!cancelled) {
+            setSelectedShow(show)
+          }
+        } catch {
+          // Keep the tab if the show fails to load.
+        }
+      }
+
+      if (!cancelled) setRouteRestored(true)
+    }
+
+    restoreRoute()
+    return () => {
+      cancelled = true
+    }
+  }, [
+    initialRoute.follows,
+    initialRoute.overlay,
+    initialRoute.showId,
+    initialRoute.userId,
+    profile.id,
+  ])
+
+  useEffect(() => {
+    if (!routeRestored) return
+
+    syncAppRoute({
+      tab: activeTab,
+      showId: selectedShow?.tmdbId ?? null,
+      overlay: settingsOpen ? "settings" : null,
+      userId: followList?.userId ?? viewedProfile?.id ?? null,
+      follows: followList?.type ?? null,
+    })
+  }, [
+    activeTab,
+    followList,
+    routeRestored,
+    selectedShow?.tmdbId,
+    settingsOpen,
+    viewedProfile?.id,
+  ])
+
+  useEffect(() => {
     if (activeTab !== "activity") return
     refreshFollowingFeed()
   }, [activeTab, refreshFollowingFeed])
+
+  useEffect(() => {
+    setSelectedShow((current) => {
+      if (!current) return current
+      return mergeUserState(current, userStates)
+    })
+  }, [userStates])
 
   useEffect(() => {
     let cancelled = false
@@ -221,7 +320,7 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
   )
 
   const watchingShows = useMemo(
-    () => libraryShows.filter((s) => s.status === "watching"),
+    () => libraryShows.filter((s) => isCurrentlyWatching(s)),
     [libraryShows]
   )
 
@@ -290,7 +389,7 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
       const nextWatchlist = !isOnWatchlist
       const partial: UserShowStateUpdate = { watchlist: nextWatchlist }
 
-      if (nextWatchlist && show.status !== "watching" && show.status !== "completed") {
+      if (nextWatchlist && !isCurrentlyWatching(show) && show.status !== "completed") {
         partial.status = "plan"
       }
 
@@ -435,20 +534,48 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
 
   const handleTabChange = (tab: TabId) => {
     setSelectedShow(null)
-    setFindPeopleOpen(false)
+    setSettingsOpen(false)
     setViewedProfile(null)
+    setFollowList(null)
     setActiveTab(tab)
+  }
+
+  const handleOpenProfile = () => {
+    setSelectedShow(null)
+    setSettingsOpen(false)
+    setViewedProfile(null)
+    setFollowList(null)
+    setActiveTab("profile")
+  }
+
+  const handleOpenSettings = () => {
+    setSelectedShow(null)
+    setViewedProfile(null)
+    setFollowList(null)
+    setSettingsOpen(true)
   }
 
   const handleOpenFindPeople = () => {
     setSelectedShow(null)
     setViewedProfile(null)
-    setFindPeopleOpen(true)
+    setSettingsOpen(false)
+    setFollowList(null)
+    setActiveTab("people")
+  }
+
+  const handleOpenFollowList = (
+    type: "followers" | "following",
+    userId: string = profile.id
+  ) => {
+    setSelectedShow(null)
+    setSettingsOpen(false)
+    setFollowList({ userId, type })
   }
 
   const handleViewProfile = async (target: PublicProfile | string) => {
     setSelectedShow(null)
-    setFindPeopleOpen(false)
+    setSettingsOpen(false)
+    setFollowList(null)
 
     if (typeof target === "string") {
       if (target === profile.id) {
@@ -472,8 +599,13 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
   }
 
   const handleCloseOverlay = () => {
-    setFindPeopleOpen(false)
+    setSettingsOpen(false)
     setViewedProfile(null)
+    setFollowList(null)
+  }
+
+  const handleCloseFollowList = () => {
+    setFollowList(null)
   }
 
   const handleFollowChange = () => {
@@ -486,6 +618,12 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
   const handleSignOut = async () => {
     await signOut()
     onSignOut()
+  }
+
+  const appNav = {
+    openProfile: handleOpenProfile,
+    openSettings: handleOpenSettings,
+    signOut: handleSignOut,
   }
 
   const tabContent = (
@@ -529,6 +667,12 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
           onViewProfile={handleViewProfile}
         />
       )}
+      {activeTab === "people" && (
+        <FindPeopleScreen
+          profile={profile}
+          onViewProfile={handleViewProfile}
+        />
+      )}
       {activeTab === "profile" && (
         <ProfileScreen
           profile={profile}
@@ -537,22 +681,21 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
           followCounts={followCounts}
           onShowPress={handleShowById}
           onEditWatchlist={() => setWatchlistSheetOpen(true)}
-          onFindPeople={handleOpenFindPeople}
-          onSignOut={handleSignOut}
+          onOpenFollowList={(type) => handleOpenFollowList(type)}
           onProfileUpdate={setProfile}
         />
       )}
     </div>
   )
 
-  const showSocialOverlay = findPeopleOpen || viewedProfile
+  const showSocialOverlay = Boolean(viewedProfile || settingsOpen || followList)
 
   return (
+    <AppNavProvider value={appNav}>
     <AppShell
       sidebar={
         <DesktopSidebar
           activeTab={activeTab}
-          profile={profile}
           onTabChange={handleTabChange}
           onLogPress={() => setLogSheetOpen(true)}
         />
@@ -567,17 +710,30 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
           {tabContent}
         </div>
 
-        {findPeopleOpen && (
+        {followList && (
           <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
-            <FindPeopleScreen
+            <FollowListScreen
               profile={profile}
-              onBack={handleCloseOverlay}
+              userId={followList.userId}
+              type={followList.type}
+              onBack={handleCloseFollowList}
               onViewProfile={handleViewProfile}
+              onFollowChange={handleFollowChange}
             />
           </div>
         )}
 
-        {viewedProfile && (
+        {settingsOpen && (
+          <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
+            <SettingsScreen
+              profile={profile}
+              onBack={handleCloseOverlay}
+              onProfileUpdate={setProfile}
+            />
+          </div>
+        )}
+
+        {viewedProfile && !followList && (
           <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
             <PublicProfileScreen
               profile={profile}
@@ -586,6 +742,7 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
               onBack={handleCloseOverlay}
               onShowPress={handleShowPress}
               onFollowChange={handleFollowChange}
+              onOpenFollowList={(type) => handleOpenFollowList(type, viewedProfile.id)}
             />
           </div>
         )}
@@ -663,5 +820,6 @@ export const RerunApp = ({ profile: initialProfile, onSignOut }: RerunAppProps) 
         onDelete={handleDeleteReview}
       />
     </AppShell>
+    </AppNavProvider>
   )
 }

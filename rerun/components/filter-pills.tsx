@@ -17,6 +17,11 @@ type FilterPillsProps<T extends string> = {
   ariaLabel?: string
   className?: string
   showTopBorder?: boolean
+  dropdown?: {
+    label: string
+    options: readonly FilterOption<T>[]
+    ariaLabel?: string
+  }
 }
 
 const normalizeOptions = <T extends string>(
@@ -29,17 +34,38 @@ const normalizeOptions = <T extends string>(
 const variantStyles = {
   olive: {
     active:
-      "border-olive bg-olive text-bg shadow-[0_2px_8px_rgba(101,105,55,0.25)]",
-    countActive: "bg-bg/20 text-bg",
+      "border-olive bg-olive text-cream shadow-[0_2px_8px_rgba(101,105,55,0.25)]",
+    countActive: "bg-cream/20 text-cream",
     countInactive: "bg-rule/60 text-muted",
+    menuActive: "bg-olive/15 text-olive",
   },
   rose: {
     active:
       "border-rose-deep bg-card text-rose-deep shadow-[0_2px_8px_rgba(169,110,123,0.2)]",
     countActive: "bg-rose-deep/15 text-rose-deep",
     countInactive: "bg-rule/60 text-muted",
+    menuActive: "bg-rose-deep/10 text-rose-deep",
   },
 } as const
+
+const ChevronIcon = ({ open }: { open: boolean }) => (
+  <svg
+    width="10"
+    height="10"
+    viewBox="0 0 10 10"
+    fill="none"
+    aria-hidden="true"
+    className={`transition-transform duration-150 ${open ? "rotate-180" : ""}`}
+  >
+    <path
+      d="M2 3.5L5 6.5L8 3.5"
+      stroke="currentColor"
+      strokeWidth="1.5"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
 
 export const FilterPills = <T extends string>({
   options,
@@ -50,14 +76,23 @@ export const FilterPills = <T extends string>({
   ariaLabel = "Filters",
   className = "",
   showTopBorder = false,
+  dropdown,
 }: FilterPillsProps<T>) => {
   const scrollRef = useRef<HTMLDivElement>(null)
   const tabRefs = useRef<Map<T, HTMLButtonElement>>(new Map())
+  const dropdownRef = useRef<HTMLDivElement>(null)
   const [canScrollLeft, setCanScrollLeft] = useState(false)
   const [canScrollRight, setCanScrollRight] = useState(false)
+  const [dropdownOpen, setDropdownOpen] = useState(false)
 
   const normalizedOptions = useMemo(() => normalizeOptions(options), [options])
   const styles = variantStyles[variant]
+
+  const activeDropdownOption = useMemo(
+    () => dropdown?.options.find((option) => option.value === active) ?? null,
+    [active, dropdown]
+  )
+  const isDropdownActive = activeDropdownOption !== null
 
   const updateScrollState = useCallback(() => {
     const element = scrollRef.current
@@ -81,16 +116,41 @@ export const FilterPills = <T extends string>({
       element.removeEventListener("scroll", updateScrollState)
       observer.disconnect()
     }
-  }, [updateScrollState, normalizedOptions])
+  }, [updateScrollState, normalizedOptions, dropdown])
 
   useEffect(() => {
+    if (isDropdownActive) return
     const activeTab = tabRefs.current.get(active)
     activeTab?.scrollIntoView({
       behavior: "smooth",
       inline: "center",
       block: "nearest",
     })
-  }, [active])
+  }, [active, isDropdownActive])
+
+  useEffect(() => {
+    if (!dropdownOpen) return
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      const target = event.target as Node
+      if (dropdownRef.current?.contains(target)) return
+      setDropdownOpen(false)
+    }
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setDropdownOpen(false)
+    }
+
+    document.addEventListener("mousedown", handlePointerDown)
+    document.addEventListener("touchstart", handlePointerDown)
+    document.addEventListener("keydown", handleKeyDown)
+
+    return () => {
+      document.removeEventListener("mousedown", handlePointerDown)
+      document.removeEventListener("touchstart", handlePointerDown)
+      document.removeEventListener("keydown", handleKeyDown)
+    }
+  }, [dropdownOpen])
 
   const handleKeyDown = (event: React.KeyboardEvent, index: number) => {
     const lastIndex = normalizedOptions.length - 1
@@ -121,26 +181,39 @@ export const FilterPills = <T extends string>({
     tabRefs.current.get(nextOption.value)?.focus()
   }
 
+  const handleToggleDropdown = () => {
+    setDropdownOpen((open) => !open)
+  }
+
+  const handleSelectDropdownOption = (value: T) => {
+    onChange(value)
+    setDropdownOpen(false)
+  }
+
   const paddingY = compact ? "py-2.5" : "py-3.5"
+  const dropdownLabel = activeDropdownOption?.label ?? dropdown?.label ?? "More"
 
   return (
     <div
-      className={`relative ${showTopBorder ? "border-t border-rule" : ""} ${className}`}
+      className={`relative ${dropdownOpen ? "z-40" : "z-0"} ${showTopBorder ? "border-t border-rule" : ""} ${className}`}
     >
-      {canScrollLeft && (
+      {canScrollLeft && !dropdownOpen && (
         <div
           className="pointer-events-none absolute inset-y-0 left-0 z-10 w-10 bg-gradient-to-r from-bg via-bg/80 to-transparent"
           aria-hidden="true"
         />
       )}
-      {canScrollRight && (
+      {canScrollRight && !dropdownOpen && (
         <div
           className="pointer-events-none absolute inset-y-0 right-0 z-10 w-10 bg-gradient-to-l from-bg via-bg/80 to-transparent"
           aria-hidden="true"
         />
       )}
 
-      <div ref={scrollRef} className="scrollbar-hide overflow-x-auto">
+      <div
+        ref={scrollRef}
+        className={dropdownOpen ? "overflow-visible" : "scrollbar-hide overflow-x-auto"}
+      >
         <div
           className={`flex w-max min-w-full gap-2 px-5 ${paddingY} lg:px-6`}
           role="tablist"
@@ -161,7 +234,10 @@ export const FilterPills = <T extends string>({
                 role="tab"
                 aria-selected={isActive}
                 tabIndex={isActive ? 0 : -1}
-                onClick={() => onChange(option.value)}
+                onClick={() => {
+                  setDropdownOpen(false)
+                  onChange(option.value)
+                }}
                 onKeyDown={(event) => handleKeyDown(event, index)}
                 className={`pressable flex shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
                   isActive
@@ -183,6 +259,59 @@ export const FilterPills = <T extends string>({
               </button>
             )
           })}
+
+          {dropdown && (
+            <div ref={dropdownRef} className="relative shrink-0">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={isDropdownActive}
+                aria-haspopup="listbox"
+                aria-expanded={dropdownOpen}
+                aria-label={dropdown.ariaLabel ?? dropdown.label}
+                tabIndex={isDropdownActive || !normalizedOptions.some((o) => o.value === active) ? 0 : -1}
+                onClick={handleToggleDropdown}
+                className={`pressable flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
+                  isDropdownActive
+                    ? styles.active
+                    : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
+                }`}
+              >
+                <span>{dropdownLabel}</span>
+                <ChevronIcon open={dropdownOpen} />
+              </button>
+
+              {dropdownOpen && (
+                <div
+                  role="listbox"
+                  aria-label={dropdown.ariaLabel ?? dropdown.label}
+                  className="absolute top-[calc(100%+6px)] right-0 z-50 max-h-56 w-28 overflow-y-auto rounded-2xl border border-rule bg-card py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-fade-in"
+                >
+                  {dropdown.options.map((option) => {
+                    const isActive = option.value === active
+
+                    return (
+                      <button
+                        key={option.value}
+                        type="button"
+                        role="option"
+                        aria-selected={isActive}
+                        tabIndex={0}
+                        onClick={() => handleSelectDropdownOption(option.value)}
+                        className={`flex w-full items-center px-3.5 py-2 text-left font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-colors duration-100 ${
+                          isActive
+                            ? styles.menuActive
+                            : "text-muted hover:bg-panel/60 hover:text-ink"
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
     </div>

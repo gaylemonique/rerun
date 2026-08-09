@@ -2,7 +2,17 @@ import type { FilterOption } from "@/components/filter-pills"
 import type { GenreFilter, LibraryFilter } from "./types"
 
 const year = new Date().getFullYear()
+const YEAR_RANGE_START = 1990
+
 export const currentYearFilter = String(year) as GenreFilter
+
+export const yearFilterOptions: FilterOption<GenreFilter>[] = Array.from(
+  { length: year - YEAR_RANGE_START + 1 },
+  (_, index) => {
+    const value = String(year - index) as GenreFilter
+    return { value, label: value }
+  }
+)
 
 export const discoverFilterOptions: FilterOption<GenreFilter>[] = [
   { value: "All", label: "All" },
@@ -13,7 +23,12 @@ export const discoverFilterOptions: FilterOption<GenreFilter>[] = [
   { value: "Horror", label: "Horror" },
   { value: "Mystery", label: "Mystery" },
   { value: "Romance", label: "Romance" },
-  { value: currentYearFilter, label: `New in ${year}` },
+]
+
+/** Genre + year options accepted by the discover API */
+export const allDiscoverFilterOptions: FilterOption<GenreFilter>[] = [
+  ...discoverFilterOptions,
+  ...yearFilterOptions,
 ]
 
 /** @deprecated Use discoverFilterOptions instead */
