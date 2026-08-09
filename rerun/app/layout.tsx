@@ -48,8 +48,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
-      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-chrome py-0 sm:items-center sm:py-8 lg:items-stretch lg:bg-bg lg:py-0">
-        <ThemeProvider>{children}</ThemeProvider>
+      <body className="flex h-dvh max-h-dvh w-full items-stretch justify-center overflow-hidden bg-chrome py-0 sm:items-center sm:py-8 lg:items-stretch lg:bg-bg lg:py-0">
+        <ThemeProvider>
+          <div className="flex h-full min-h-0 w-full flex-1 flex-col">{children}</div>
+        </ThemeProvider>
       </body>
     </html>
   )
