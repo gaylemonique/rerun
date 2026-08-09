@@ -1,7 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { completeProfileSetup, fetchUserProfile, getClaimedUsername } from "@/lib/auth"
+import {
+  completeProfileSetup,
+  fetchUserProfile,
+  getClaimedUsername,
+  suggestUsernameFromAuthEmail,
+} from "@/lib/auth"
 import {
   BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
@@ -27,14 +32,9 @@ const genreOptions: Genre[] = [
   "Romance",
 ]
 
-const suggestUsernameFromEmail = (email?: string | null) => {
-  if (!email) return ""
-  const local = email.split("@")[0] ?? ""
-  return local
-    .toLowerCase()
-    .replace(/[^a-z0-9._]/g, "")
-    .slice(0, USERNAME_MAX_LENGTH)
-}
+/** Keep only plain username characters while typing (no emails / spaces). */
+const sanitizeUsernameField = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, USERNAME_MAX_LENGTH)
 
 type ProfileSetupScreenProps = {
   onComplete: (profile: UserProfile) => void
@@ -65,7 +65,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
         setUsername(claimedUsername)
         setUsernameLocked(true)
       } else {
-        setUsername(suggestUsernameFromEmail(user?.email))
+        setUsername(suggestUsernameFromAuthEmail(user?.email))
         setUsernameLocked(false)
       }
 
@@ -251,12 +251,17 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
               ) : (
                 <AuthInput
                   id="username"
+                  name="username"
                   label="Username"
                   value={username}
                   placeholder="gabe.a"
+                  prefix="@"
                   autoComplete="username"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   maxLength={USERNAME_MAX_LENGTH}
-                  onChange={setUsername}
+                  onChange={(value) => setUsername(sanitizeUsernameField(value))}
                 />
               )}
               <AuthInput

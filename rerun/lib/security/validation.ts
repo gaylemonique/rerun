@@ -24,9 +24,16 @@ export const validatePassword = (password: string): string | null => {
   return null
 }
 
+/** Lowercase + trim. Auth always uses this plain username — never an email. */
+export const normalizeUsernameInput = (username: string) =>
+  username.trim().toLowerCase()
+
 export const validateUsername = (username: string): string | null => {
-  const normalized = username.trim().toLowerCase()
+  const normalized = normalizeUsernameInput(username)
   if (!normalized) return "Choose a username."
+  if (normalized.includes("@")) {
+    return "Use your username, not an email."
+  }
   if (normalized.length > USERNAME_MAX_LENGTH) {
     return `Username must be ${USERNAME_MAX_LENGTH} characters or fewer.`
   }

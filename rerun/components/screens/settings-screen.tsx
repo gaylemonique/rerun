@@ -264,7 +264,14 @@ export const SettingsScreen = ({
               autoComplete="username"
               maxLength={USERNAME_MAX_LENGTH}
               aria-label="Edit username"
-              onChange={(event) => setUsernameDraft(event.target.value)}
+              onChange={(event) =>
+                setUsernameDraft(
+                  event.target.value
+                    .toLowerCase()
+                    .replace(/[^a-z0-9._]/g, "")
+                    .slice(0, USERNAME_MAX_LENGTH)
+                )
+              }
               onKeyDown={handleUsernameKeyDown}
               className="pressable min-w-0 flex-1 rounded-xl border border-rule bg-bg px-3 py-2 text-[15px] text-ink outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"
             />

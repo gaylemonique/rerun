@@ -9,6 +9,10 @@ import {
 import type { AuthMode } from "@/lib/types"
 import { AuthInput } from "./auth-input"
 
+/** Keep only plain username characters while typing (no emails / spaces). */
+const sanitizeUsernameField = (value: string) =>
+  value.toLowerCase().replace(/[^a-z0-9._]/g, "").slice(0, USERNAME_MAX_LENGTH)
+
 type AuthScreenProps = {
   initialMode?: AuthMode
   onBack: () => void
@@ -23,6 +27,7 @@ export const AuthScreen = ({
   onModeChange,
 }: AuthScreenProps) => {
   const [mode, setMode] = useState<AuthMode>(initialMode)
+  const [email, setEmail] = useState("")
   const [username, setUsername] = useState("")
   const [password, setPassword] = useState("")
   const [confirmPassword, setConfirmPassword] = useState("")
@@ -42,7 +47,7 @@ export const AuthScreen = ({
 
     const result =
       mode === "signup"
-        ? await signUp(username, password)
+        ? await signUp(email, username, password)
         : await logIn(username, password)
 
     setLoading(false)
@@ -76,6 +81,7 @@ export const AuthScreen = ({
   const handleModeSwitch = (next: AuthMode) => {
     setMode(next)
     setError(null)
+    setEmail("")
     setPassword("")
     setConfirmPassword("")
     onModeChange?.(next)
@@ -132,7 +138,7 @@ export const AuthScreen = ({
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-6">
         <p className="animate-fade-in text-[13px] leading-relaxed text-muted">
           {mode === "signup"
-            ? "Pick a unique username and start building your TV diary."
+            ? "Create your account with email, a unique username, and a password."
             : "Log in with your username to pick up where you left off."}
         </p>
 
@@ -173,15 +179,38 @@ export const AuthScreen = ({
         </div>
 
         <div className="flex flex-col gap-4">
+          {mode === "signup" && (
+            <div className="animate-fade-in">
+              <AuthInput
+                id="email"
+                name="email"
+                label="Email"
+                type="email"
+                value={email}
+                placeholder="you@example.com"
+                autoComplete="email"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                onChange={setEmail}
+                onKeyDown={handleKeyDown}
+              />
+            </div>
+          )}
           <AuthInput
             id="username"
+            name="username"
             label="Username"
             type="text"
             value={username}
             placeholder="gabe.a"
+            prefix="@"
             autoComplete="username"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
             maxLength={USERNAME_MAX_LENGTH}
-            onChange={setUsername}
+            onChange={(value) => setUsername(sanitizeUsernameField(value))}
             onKeyDown={handleKeyDown}
           />
           <AuthInput

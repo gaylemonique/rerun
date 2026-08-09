@@ -157,6 +157,10 @@ export type Database = {
         Args: { p_username: string }
         Returns: boolean
       }
+      rerun_login_email_for_username: {
+        Args: { p_username: string }
+        Returns: string
+      }
       rerun_change_username: {
         Args: { p_username: string }
         Returns: string

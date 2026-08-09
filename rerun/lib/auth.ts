@@ -2,21 +2,37 @@ import type { Genre, UserProfile } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
 import {
+  normalizeUsernameInput,
   validateBio,
   validateDisplayName,
+  validateEmail,
   validatePassword,
   validateUsername,
 } from "@/lib/security/validation"
 
 type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
 
-/** Synthetic email domain so Supabase Auth can store username-based accounts. */
+/** Legacy synthetic domain used before real-email signup. */
 const AUTH_EMAIL_DOMAIN = "users.rerun.local"
 
-const normalizeUsername = (username: string) => username.trim().toLowerCase()
+const normalizeUsername = normalizeUsernameInput
+const normalizeEmail = (email: string) => email.trim().toLowerCase()
 
+/** @deprecated Prefer real emails; kept for legacy account helpers. */
 export const usernameToAuthEmail = (username: string) =>
   `${normalizeUsername(username)}@${AUTH_EMAIL_DOMAIN}`
+
+/** Prefer a real username handle over any auth email local-part. */
+export const suggestUsernameFromAuthEmail = (email?: string | null) => {
+  if (!email) return ""
+  const normalized = email.trim().toLowerCase()
+  const suffix = `@${AUTH_EMAIL_DOMAIN}`
+  if (normalized.endsWith(suffix)) {
+    return normalized.slice(0, -suffix.length)
+  }
+  const local = normalized.split("@")[0] ?? ""
+  return local.replace(/[^a-z0-9._]/g, "").slice(0, 30)
+}
 
 const mapProfileRow = (row: RerunProfileRow, email: string): UserProfile => ({
   id: row.id,
@@ -130,9 +146,15 @@ const isUsernameAvailable = async (username: string) => {
 }
 
 export const signUp = async (
+  email: string,
   username: string,
   password: string
 ): Promise<{ ok: true } | { ok: false; error: string }> => {
+  const emailError = validateEmail(email)
+  if (emailError) {
+    return { ok: false, error: emailError }
+  }
+
   const usernameError = validateUsername(username)
   if (usernameError) {
     return { ok: false, error: usernameError }
@@ -141,6 +163,11 @@ export const signUp = async (
   const passwordError = validatePassword(password)
   if (passwordError) {
     return { ok: false, error: passwordError }
+  }
+
+  const normalizedEmail = normalizeEmail(email)
+  if (normalizedEmail.endsWith(`@${AUTH_EMAIL_DOMAIN}`)) {
+    return { ok: false, error: "Enter a valid email address." }
   }
 
   const normalized = normalizeUsername(username)
@@ -154,7 +181,7 @@ export const signUp = async (
 
   const supabase = createClient()
   const { data, error } = await supabase.auth.signUp({
-    email: usernameToAuthEmail(normalized),
+    email: normalizedEmail,
     password,
     options: {
       data: { username: normalized },
@@ -163,7 +190,7 @@ export const signUp = async (
 
   if (error) {
     if (isUsernameTakenError(error.message)) {
-      return { ok: false, error: "That username is already taken." }
+      return { ok: false, error: "An account with that email already exists." }
     }
     return { ok: false, error: error.message }
   }
@@ -199,8 +226,22 @@ export const logIn = async (
 
   const normalized = normalizeUsername(username)
   const supabase = createClient()
+
+  const { data: loginEmail, error: lookupError } = await supabase.rpc(
+    "rerun_login_email_for_username",
+    { p_username: normalized }
+  )
+
+  if (lookupError) {
+    return { ok: false, error: "Could not log in. Please try again." }
+  }
+
+  const email =
+    (typeof loginEmail === "string" && loginEmail.trim()) ||
+    usernameToAuthEmail(normalized)
+
   const { error } = await supabase.auth.signInWithPassword({
-    email: usernameToAuthEmail(normalized),
+    email,
     password,
   })
 
