@@ -13,7 +13,6 @@ import type {
 import { computeUserStats } from "@/lib/user-stats"
 import { isCurrentlyWatching } from "@/lib/user-library"
 import { AvatarPicker } from "../avatar-picker"
-import { useAppNav } from "../app-nav"
 import { MobileHeader } from "../mobile-header"
 import { ShowPoster } from "../show-poster"
 
@@ -38,7 +37,6 @@ export const ProfileScreen = ({
   onOpenFollowList,
   onProfileUpdate,
 }: ProfileScreenProps) => {
-  const appNav = useAppNav()
   const [avatarError, setAvatarError] = useState<string | null>(null)
   const [editingBio, setEditingBio] = useState(false)
   const [bioDraft, setBioDraft] = useState(profile.bio ?? "")
@@ -363,28 +361,6 @@ export const ProfileScreen = ({
           )}
         </div>
       </section>
-
-      {appNav && (
-        <div>
-          <button
-            type="button"
-            aria-label="Open settings"
-            onClick={appNav.openSettings}
-            className="pressable flex w-full items-center justify-between rounded-full border border-rule px-5 py-3 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-ink hover:border-rose/30 hover:bg-panel/40"
-          >
-            Settings
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M9 6l6 6-6 6"
-                stroke="currentColor"
-                strokeWidth="2"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-        </div>
-      )}
 
       <footer className="border-t border-rule py-5 text-center font-[family-name:var(--font-space-mono)] text-[10.5px] uppercase tracking-wider text-muted">
         Account created {formatExactDate(profile.createdAt)}
