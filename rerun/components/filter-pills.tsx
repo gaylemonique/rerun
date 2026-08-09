@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react"
 
 export type FilterOption<T extends string = string> = {
   value: T
@@ -21,6 +21,8 @@ type FilterPillsProps<T extends string> = {
     label: string
     options: readonly FilterOption<T>[]
     ariaLabel?: string
+    /** Where to place the dropdown among the pills. Defaults to end. */
+    placement?: "end" | "after-first"
   }
 }
 
@@ -192,6 +194,64 @@ export const FilterPills = <T extends string>({
 
   const paddingY = compact ? "py-2.5" : "py-3.5"
   const dropdownLabel = activeDropdownOption?.label ?? dropdown?.label ?? "More"
+  const dropdownPlacement = dropdown?.placement ?? "end"
+  const showDropdownAfterFirst = Boolean(dropdown) && dropdownPlacement === "after-first"
+  const showDropdownAtEnd = Boolean(dropdown) && dropdownPlacement === "end"
+
+  const dropdownMenu = dropdown ? (
+    <div ref={dropdownRef} className="relative shrink-0">
+      <button
+        type="button"
+        role="tab"
+        aria-selected={isDropdownActive}
+        aria-haspopup="listbox"
+        aria-expanded={dropdownOpen}
+        aria-label={dropdown.ariaLabel ?? dropdown.label}
+        tabIndex={isDropdownActive || !normalizedOptions.some((o) => o.value === active) ? 0 : -1}
+        onClick={handleToggleDropdown}
+        className={`pressable flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
+          isDropdownActive
+            ? styles.active
+            : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
+        }`}
+      >
+        <span>{dropdownLabel}</span>
+        <ChevronIcon open={dropdownOpen} />
+      </button>
+
+      {dropdownOpen && (
+        <div
+          role="listbox"
+          aria-label={dropdown.ariaLabel ?? dropdown.label}
+          className={`absolute top-[calc(100%+6px)] z-50 max-h-56 w-28 overflow-y-auto rounded-2xl border border-rule bg-card py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-fade-in ${
+            showDropdownAfterFirst ? "left-0" : "right-0"
+          }`}
+        >
+          {dropdown.options.map((option) => {
+            const isActive = option.value === active
+
+            return (
+              <button
+                key={option.value}
+                type="button"
+                role="option"
+                aria-selected={isActive}
+                tabIndex={0}
+                onClick={() => handleSelectDropdownOption(option.value)}
+                className={`flex w-full items-center px-3.5 py-2 text-left font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-colors duration-100 ${
+                  isActive
+                    ? styles.menuActive
+                    : "text-muted hover:bg-panel/60 hover:text-ink"
+                }`}
+              >
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  ) : null
 
   return (
     <div
@@ -224,94 +284,45 @@ export const FilterPills = <T extends string>({
             const showCount = option.count !== undefined && option.count > 0
 
             return (
-              <button
-                key={option.value}
-                ref={(node) => {
-                  if (node) tabRefs.current.set(option.value, node)
-                  else tabRefs.current.delete(option.value)
-                }}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                tabIndex={isActive ? 0 : -1}
-                onClick={() => {
-                  setDropdownOpen(false)
-                  onChange(option.value)
-                }}
-                onKeyDown={(event) => handleKeyDown(event, index)}
-                className={`pressable flex shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
-                  isActive
-                    ? styles.active
-                    : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
-                }`}
-              >
-                <span>{option.label}</span>
-                {showCount && (
-                  <span
-                    className={`min-w-[1.125rem] rounded-full px-1.5 py-px text-[9px] leading-tight tracking-normal ${
-                      isActive ? styles.countActive : styles.countInactive
-                    }`}
-                    aria-hidden="true"
-                  >
-                    {option.count}
-                  </span>
-                )}
-              </button>
+              <Fragment key={option.value}>
+                <button
+                  ref={(node) => {
+                    if (node) tabRefs.current.set(option.value, node)
+                    else tabRefs.current.delete(option.value)
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  tabIndex={isActive ? 0 : -1}
+                  onClick={() => {
+                    setDropdownOpen(false)
+                    onChange(option.value)
+                  }}
+                  onKeyDown={(event) => handleKeyDown(event, index)}
+                  className={`pressable flex shrink-0 items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
+                    isActive
+                      ? styles.active
+                      : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
+                  }`}
+                >
+                  <span>{option.label}</span>
+                  {showCount && (
+                    <span
+                      className={`min-w-[1.125rem] rounded-full px-1.5 py-px text-[9px] leading-tight tracking-normal ${
+                        isActive ? styles.countActive : styles.countInactive
+                      }`}
+                      aria-hidden="true"
+                    >
+                      {option.count}
+                    </span>
+                  )}
+                </button>
+                {showDropdownAfterFirst && index === 0 ? dropdownMenu : null}
+              </Fragment>
             )
           })}
 
-          {dropdown && (
-            <div ref={dropdownRef} className="relative shrink-0">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={isDropdownActive}
-                aria-haspopup="listbox"
-                aria-expanded={dropdownOpen}
-                aria-label={dropdown.ariaLabel ?? dropdown.label}
-                tabIndex={isDropdownActive || !normalizedOptions.some((o) => o.value === active) ? 0 : -1}
-                onClick={handleToggleDropdown}
-                className={`pressable flex items-center gap-1.5 rounded-2xl border px-3.5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-[border-color,background-color,color,box-shadow] duration-150 ${
-                  isDropdownActive
-                    ? styles.active
-                    : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
-                }`}
-              >
-                <span>{dropdownLabel}</span>
-                <ChevronIcon open={dropdownOpen} />
-              </button>
-
-              {dropdownOpen && (
-                <div
-                  role="listbox"
-                  aria-label={dropdown.ariaLabel ?? dropdown.label}
-                  className="absolute top-[calc(100%+6px)] right-0 z-50 max-h-56 w-28 overflow-y-auto rounded-2xl border border-rule bg-card py-1.5 shadow-[0_8px_24px_rgba(0,0,0,0.12)] animate-fade-in"
-                >
-                  {dropdown.options.map((option) => {
-                    const isActive = option.value === active
-
-                    return (
-                      <button
-                        key={option.value}
-                        type="button"
-                        role="option"
-                        aria-selected={isActive}
-                        tabIndex={0}
-                        onClick={() => handleSelectDropdownOption(option.value)}
-                        className={`flex w-full items-center px-3.5 py-2 text-left font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider transition-colors duration-100 ${
-                          isActive
-                            ? styles.menuActive
-                            : "text-muted hover:bg-panel/60 hover:text-ink"
-                        }`}
-                      >
-                        {option.label}
-                      </button>
-                    )
-                  })}
-                </div>
-              )}
-            </div>
-          )}
+          {showDropdownAtEnd ? dropdownMenu : null}
         </div>
       </div>
     </div>

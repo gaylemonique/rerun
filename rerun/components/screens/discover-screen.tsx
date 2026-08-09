@@ -93,6 +93,7 @@ export const DiscoverScreen = ({
           label: "Year",
           options: yearFilterOptions,
           ariaLabel: "Filter by year",
+          placement: "after-first",
         }}
       />
 
