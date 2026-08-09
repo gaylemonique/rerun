@@ -87,7 +87,7 @@ export const AvatarPicker = ({
           aria-hidden="true"
         >
           <svg
-            className="h-5 w-5 text-bg opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
+            className="h-5 w-5 text-cream opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
             viewBox="0 0 24 24"
             fill="none"
           >

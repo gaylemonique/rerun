@@ -105,7 +105,7 @@ export const LogEpisodeSheet = ({
                   Next: S{show.currentSeason}E{(show.currentEpisode ?? 0) + 1}
                 </p>
               </div>
-              <span className="shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg">
+              <span className="shrink-0 rounded-full bg-olive px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-cream">
                 Log
               </span>
             </button>

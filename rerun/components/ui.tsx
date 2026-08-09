@@ -36,7 +36,7 @@ export const Logo = ({ size = "md" }: LogoProps) => {
         height={iconSize}
         className="shrink-0"
         aria-hidden="true"
-        priority
+        preload
       />
       RERUN
     </div>

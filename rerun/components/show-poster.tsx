@@ -10,7 +10,7 @@ type ShowPosterProps = {
   className?: string
   size?: "sm" | "md" | "lg"
   rounded?: string
-  priority?: boolean
+  preload?: boolean
 }
 
 const sizeMap = {
@@ -33,7 +33,7 @@ export const ShowPoster = ({
   className = "",
   size = "md",
   rounded = "rounded-md",
-  priority = false,
+  preload = false,
 }: ShowPosterProps) => {
   const posterUrl = getPosterUrl(show.posterPath, sizeMap[size])
   const { width, height } = dimensionMap[size]
@@ -56,7 +56,7 @@ export const ShowPoster = ({
           src={posterUrl}
           alt={show.title}
           fill
-          priority={priority}
+          preload={preload}
           sizes="80px"
           className="object-cover"
         />
@@ -71,7 +71,7 @@ export const ShowPoster = ({
         alt={show.title}
         width={width}
         height={height}
-        priority={priority}
+        preload={preload}
         sizes="(max-width: 390px) 45vw, 200px"
         className="h-full w-full object-cover"
       />

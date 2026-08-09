@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Anton, Inter, Space_Mono } from "next/font/google"
+import { ThemeProvider } from "@/components/theme-provider"
+import { themeInitScript } from "@/lib/theme"
 import "./globals.css"
 
 const inter = Inter({
@@ -20,8 +22,8 @@ const spaceMono = Space_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "Rerun — Track TV like Letterboxd",
-  description: "Log, rate, and discover TV shows",
+  title: "Rerun - Your TV Diary",
+  description: "Log, rate, and discover shows",
   icons: {
     icon: "/favicon.ico",
   },
@@ -30,17 +32,24 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#f9f6f4",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#f9f6f4" },
+    { media: "(prefers-color-scheme: dark)", color: "#1a1517" },
+  ],
 }
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${inter.variable} ${anton.variable} ${spaceMono.variable} h-full`}
     >
-      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-[#1a1517] py-0 sm:items-center sm:py-8 lg:items-stretch lg:bg-bg lg:py-0">
-        {children}
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body className="flex h-dvh w-full items-stretch justify-center overflow-hidden bg-chrome py-0 sm:items-center sm:py-8 lg:items-stretch lg:bg-bg lg:py-0">
+        <ThemeProvider>{children}</ThemeProvider>
       </body>
     </html>
   )

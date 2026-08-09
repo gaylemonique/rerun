@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --bg: #f9f6f4;
   --panel: #eacfd9;
@@ -11,6 +13,8 @@
   --ink: #3b2c30;
   --muted: #8f7680;
   --rule: #e6d5d8;
+  --cream: #f9f6f4;
+  --chrome: #1a1517;
   --background: var(--bg);
   --foreground: var(--ink);
   --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
@@ -18,6 +22,128 @@
   --duration-fast: 150ms;
   --duration-normal: 250ms;
   --duration-slow: 400ms;
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #1a1517;
+  --panel: #2e2428;
+  --card: #3a2c31;
+  --rose: #d4a0ac;
+  --rose-deep: #c48796;
+  --olive: #9aa06a;
+  --olive-deep: #818455;
+  --ink: #f2e8ea;
+  --muted: #a89098;
+  --rule: #3a3034;
+  --cream: #f9f6f4;
+  --chrome: #100d0e;
+  --background: var(--bg);
+  --foreground: var(--ink);
+  color-scheme: dark;
+}
+
+/* ── Color palettes (accent system; light/dark stays independent) ── */
+[data-palette="ink"] {
+  --bg: #f4f6f8;
+  --panel: #d4dde8;
+  --card: #c8d4e2;
+  --rose: #6b8cae;
+  --rose-deep: #4f6f91;
+  --olive: #5a6b7a;
+  --olive-deep: #3f4d59;
+  --ink: #24303a;
+  --muted: #6d7c89;
+  --rule: #d5dde6;
+  --cream: #f4f6f8;
+  --chrome: #141a1f;
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+.dark[data-palette="ink"] {
+  --bg: #141a1f;
+  --panel: #24303a;
+  --card: #2e3b47;
+  --rose: #8eaccc;
+  --rose-deep: #6b8cae;
+  --olive: #7d8e9c;
+  --olive-deep: #5a6b7a;
+  --ink: #e8eef3;
+  --muted: #9aabb8;
+  --rule: #2f3a44;
+  --cream: #f4f6f8;
+  --chrome: #0d1115;
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+[data-palette="moss"] {
+  --bg: #f5f6f2;
+  --panel: #d8e2d4;
+  --card: #cfd9b8;
+  --rose: #6d8f71;
+  --rose-deep: #4f6d54;
+  --olive: #a89060;
+  --olive-deep: #7d6b42;
+  --ink: #2c332a;
+  --muted: #6f7a68;
+  --rule: #d7ddd0;
+  --cream: #f5f6f2;
+  --chrome: #171a15;
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+.dark[data-palette="moss"] {
+  --bg: #171a15;
+  --panel: #272e24;
+  --card: #333b2f;
+  --rose: #8aab8d;
+  --rose-deep: #6d8f71;
+  --olive: #c0a974;
+  --olive-deep: #a89060;
+  --ink: #e8eee4;
+  --muted: #9aa690;
+  --rule: #32392e;
+  --cream: #f5f6f2;
+  --chrome: #10130e;
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+[data-palette="ember"] {
+  --bg: #f6f4f3;
+  --panel: #e4d6d0;
+  --card: #dcc6bc;
+  --rose: #c4715a;
+  --rose-deep: #a05542;
+  --olive: #5c6b7a;
+  --olive-deep: #42505c;
+  --ink: #2f2a28;
+  --muted: #7a6e69;
+  --rule: #e0d6d1;
+  --cream: #f6f4f3;
+  --chrome: #171412;
+  --background: var(--bg);
+  --foreground: var(--ink);
+}
+
+.dark[data-palette="ember"] {
+  --bg: #171412;
+  --panel: #2a2422;
+  --card: #3a312e;
+  --rose: #d48972;
+  --rose-deep: #c4715a;
+  --olive: #7d8c9a;
+  --olive-deep: #5c6b7a;
+  --ink: #f1e9e6;
+  --muted: #a89892;
+  --rule: #3a3330;
+  --cream: #f6f4f3;
+  --chrome: #100e0c;
+  --background: var(--bg);
+  --foreground: var(--ink);
 }
 
 @theme inline {
@@ -33,13 +159,15 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-rule: var(--rule);
+  --color-cream: var(--cream);
+  --color-chrome: var(--chrome);
   --font-sans: var(--font-inter);
   --font-display: var(--font-anton);
   --font-mono: var(--font-space-mono);
 }
 
 body {
-  background: #1a1517;
+  background: var(--chrome);
   color: var(--ink);
   font-family: var(--font-inter), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
