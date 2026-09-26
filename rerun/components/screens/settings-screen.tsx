@@ -6,10 +6,7 @@ import { USERNAME_MAX_LENGTH } from "@/lib/security/validation"
 import type { UserProfile } from "@/lib/types"
 import { MobileHeader } from "../mobile-header"
 import { PalettePicker } from "../palette-picker"
-
-const BUY_ME_A_COFFEE_URL = "https://www.buymeacoffee.com/gaylemonique"
-const BUY_ME_A_COFFEE_BUTTON =
-  "https://img.buymeacoffee.com/button-api/?text=Help%20me%20earn%20%3C3&emoji=%E2%98%95&slug=gaylemonique&button_colour=ffe0e0&font_colour=000000&font_family=Poppins&outline_colour=000000&coffee_colour=FFDD00"
+import { SupportWidget } from "../support-widget"
 
 type SettingsScreenProps = {
   profile: UserProfile
@@ -181,6 +178,7 @@ export const SettingsScreen = ({
 
   return (
     <div className="flex flex-col">
+      <SupportWidget />
       <MobileHeader
         title="Settings"
         subtitle="Themes, privacy, and account"
@@ -305,29 +303,6 @@ export const SettingsScreen = ({
           >
             {usernameSaving ? "Saving..." : "Save username"}
           </button>
-        </section>
-
-        <section className="border-t border-rule pt-6">
-          <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-            Support Rerun
-          </h2>
-          <p className="mt-1 text-[13px] text-muted">
-            Rerun is free. If you like it, you can buy me a coffee
-          </p>
-          <a
-            href={BUY_ME_A_COFFEE_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="pressable mt-4 inline-block rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-rose/40"
-          >
-            {/* eslint-disable-next-line @next/next/no-img-element -- remote badge image, next/image adds nothing here */}
-            <img
-              src={BUY_ME_A_COFFEE_BUTTON}
-              alt="Buy me a coffee"
-              height={48}
-              className="h-12 w-auto"
-            />
-          </a>
         </section>
       </div>
     </div>
