@@ -1,11 +1,12 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { updateBio } from "@/lib/auth"
+import { updateBio, updateFavoriteGenres } from "@/lib/auth"
 import { formatExactDate } from "@/lib/format-date"
 import { BIO_MAX_LENGTH } from "@/lib/security/validation"
 import type {
   FollowCounts,
+  Genre,
   Review,
   Show,
   UserProfile,
@@ -13,6 +14,7 @@ import type {
 import { computeUserStats } from "@/lib/user-stats"
 import { isCurrentlyWatching } from "@/lib/user-library"
 import { AvatarPicker } from "../avatar-picker"
+import { GenrePicker } from "../genre-picker"
 import { MobileHeader } from "../mobile-header"
 import { ShowPoster } from "../show-poster"
 
@@ -42,6 +44,10 @@ export const ProfileScreen = ({
   const [bioDraft, setBioDraft] = useState(profile.bio ?? "")
   const [bioError, setBioError] = useState<string | null>(null)
   const [bioSaving, setBioSaving] = useState(false)
+  const [editingGenres, setEditingGenres] = useState(false)
+  const [genresDraft, setGenresDraft] = useState<Genre[]>(profile.favoriteGenres)
+  const [genresError, setGenresError] = useState<string | null>(null)
+  const [genresSaving, setGenresSaving] = useState(false)
   const stats = computeUserStats(libraryShows, reviews)
   const topShows = libraryShows.filter((s) => s.liked || (s.rating ?? 0) >= 4).slice(0, 4)
   const recentLogs = libraryShows.filter((s) => isCurrentlyWatching(s)).slice(0, 3)
@@ -79,6 +85,36 @@ export const ProfileScreen = ({
     onProfileUpdate?.({ ...profile, bio: result.bio })
     setBioDraft(result.bio ?? "")
     setEditingBio(false)
+  }
+
+  const genresChanged =
+    genresDraft.length !== profile.favoriteGenres.length ||
+    genresDraft.some((g) => !profile.favoriteGenres.includes(g))
+
+  const handleStartEditGenres = () => {
+    setGenresError(null)
+    setGenresDraft(profile.favoriteGenres)
+    setEditingGenres(true)
+  }
+
+  const handleCancelEditGenres = () => {
+    setGenresError(null)
+    setEditingGenres(false)
+  }
+
+  const handleSaveGenres = async () => {
+    setGenresError(null)
+    setGenresSaving(true)
+    const result = await updateFavoriteGenres(genresDraft)
+    setGenresSaving(false)
+
+    if (!result.ok) {
+      setGenresError(result.error)
+      return
+    }
+
+    onProfileUpdate?.({ ...profile, favoriteGenres: result.favoriteGenres })
+    setEditingGenres(false)
   }
 
   return (
@@ -226,21 +262,78 @@ export const ProfileScreen = ({
 
       <div className="flex flex-col gap-6 px-4 pb-2 lg:px-6">
       <section className="border-t border-rule pt-6">
-        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-          Favorite Genres
-        </h3>
-        <div className="mt-3 flex flex-wrap gap-2">
-          {profile.favoriteGenres.map((genre) => (
-            <span
-              key={genre}
-              className="rounded-full bg-olive px-4 py-1.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-cream"
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Favorite Genres
+          </h3>
+          {!editingGenres && (
+            <button
+              type="button"
+              aria-label="Edit favorite genres"
+              onClick={handleStartEditGenres}
+              className="pressable -mr-1 rounded-full px-2 py-1 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep hover:bg-rose/10 hover:text-rose"
             >
-              {genre}
-            </span>
-          ))}
+              Edit
+            </button>
+          )}
         </div>
-        {!profile.favoriteGenres.length && (
-          <p className="mt-2 text-[13px] text-muted">No favorite genres set.</p>
+
+        {editingGenres ? (
+          <div className="mt-3 animate-fade-in">
+            <GenrePicker
+              selected={genresDraft}
+              onChange={(next) => {
+                setGenresError(null)
+                setGenresDraft(next)
+              }}
+              disabled={genresSaving}
+            />
+            {genresError ? (
+              <p className="mt-3 text-[13px] text-rose-deep" role="alert">
+                {genresError}
+              </p>
+            ) : (
+              <p className="mt-3 text-[13px] text-muted" aria-live="polite">
+                {genresDraft.length === 0
+                  ? "Pick at least one."
+                  : `${genresDraft.length} picked`}
+              </p>
+            )}
+            <div className="mt-3 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={handleCancelEditGenres}
+                disabled={genresSaving}
+                className="pressable rounded-full px-4 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-muted hover:bg-panel/40 hover:text-ink disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveGenres}
+                disabled={genresSaving || genresDraft.length === 0 || !genresChanged}
+                className="pressable rounded-full bg-olive-deep px-5 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-cream hover:bg-olive-deep/90 disabled:opacity-50 dark:bg-olive dark:text-bg dark:hover:bg-olive/90"
+              >
+                {genresSaving ? "Saving..." : "Save"}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            <div className="mt-3 flex flex-wrap gap-2">
+              {profile.favoriteGenres.map((genre) => (
+                <span
+                  key={genre}
+                  className="rounded-full bg-olive-deep px-4 py-1.5 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider text-cream dark:bg-olive dark:text-bg"
+                >
+                  {genre}
+                </span>
+              ))}
+            </div>
+            {!profile.favoriteGenres.length && (
+              <p className="mt-2 text-[13px] text-muted">No favorite genres set.</p>
+            )}
+          </>
         )}
       </section>
 

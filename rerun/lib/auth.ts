@@ -506,6 +506,33 @@ export const updateBio = async (
   return { ok: true, bio: trimmed || undefined }
 }
 
+export const updateFavoriteGenres = async (
+  genres: Genre[]
+): Promise<{ ok: true; favoriteGenres: Genre[] } | { ok: false; error: string }> => {
+  if (genres.length === 0) {
+    return { ok: false, error: "Pick at least one genre." }
+  }
+
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+
+  if (!user) {
+    return { ok: false, error: "Session expired. Please log in again." }
+  }
+
+  const unique = Array.from(new Set(genres))
+  const { error } = await supabase
+    .from("rerun_profiles")
+    .update({ favorite_genres: unique })
+    .eq("id", user.id)
+
+  if (error) {
+    return { ok: false, error: error.message || "Could not update genres." }
+  }
+
+  return { ok: true, favoriteGenres: unique }
+}
+
 export const updatePrivacySettings = async (settings: {
   isPrivate: boolean
   followsPrivate: boolean
