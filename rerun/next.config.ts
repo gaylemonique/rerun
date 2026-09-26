@@ -4,7 +4,7 @@ const contentSecurityPolicy = [
   "default-src 'self'",
   "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob: https://image.tmdb.org https://*.supabase.co",
+  "img-src 'self' data: blob: https://image.tmdb.org https://*.supabase.co https://img.buymeacoffee.com",
   "font-src 'self'",
   "connect-src 'self' https://image.tmdb.org https://*.supabase.co wss://*.supabase.co",
   "frame-ancestors 'none'",
