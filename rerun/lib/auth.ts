@@ -261,9 +261,87 @@ export const signOut = async () => {
 
 const GOOGLE_OAUTH_POPUP_MESSAGE = "rerun-oauth-complete"
 
-export const signInWithGoogle = async (): Promise<
-  { ok: true } | { ok: false; error: string }
-> => {
+type GoogleSignInResult = { ok: true } | { ok: false; error: string }
+
+/** Deep link the Android app registers in AndroidManifest.xml. Must also be allowed in Supabase Auth redirect URLs. */
+const NATIVE_OAUTH_REDIRECT = "com.gaylemonique.rerun://auth/callback"
+
+/**
+ * Google refuses OAuth inside embedded WebViews, and a popup opened from the
+ * Capacitor WebView lands in Chrome with its own cookie jar. On native, run the
+ * flow in a Custom Tab and return to the app through a deep link, then finish
+ * the PKCE exchange here so the session lives in the app's WebView.
+ */
+const signInWithGoogleNative = async (): Promise<GoogleSignInResult> => {
+  const [{ App }, { Browser }] = await Promise.all([
+    import("@capacitor/app"),
+    import("@capacitor/browser"),
+  ])
+  const supabase = createClient()
+
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: NATIVE_OAUTH_REDIRECT,
+      skipBrowserRedirect: true,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  })
+
+  if (error || !data.url) {
+    return { ok: false, error: error?.message ?? "Could not start Google sign-in." }
+  }
+
+  return await new Promise<GoogleSignInResult>((resolve) => {
+    let settled = false
+    const listeners: { remove: () => Promise<void> }[] = []
+
+    const finish = (result: GoogleSignInResult) => {
+      if (settled) return
+      settled = true
+      listeners.forEach((listener) => void listener.remove())
+      void Browser.close().catch(() => {})
+      resolve(result)
+    }
+
+    const handleUrl = async (url: string) => {
+      if (!url.startsWith(NATIVE_OAUTH_REDIRECT)) return
+      const params = new URL(url).searchParams
+      const code = params.get("code")
+
+      if (!code) {
+        finish({
+          ok: false,
+          error: params.get("error_description") ?? "Google sign-in failed.",
+        })
+        return
+      }
+
+      const { error: exchangeError } = await supabase.auth.exchangeCodeForSession(code)
+      finish(exchangeError ? { ok: false, error: exchangeError.message } : { ok: true })
+    }
+
+    void (async () => {
+      listeners.push(
+        await App.addListener("appUrlOpen", ({ url }) => void handleUrl(url)),
+        // Fires when the user closes the Custom Tab; give a pending deep link a moment to land first.
+        await Browser.addListener("browserFinished", () => {
+          window.setTimeout(() => finish({ ok: false, error: "Google sign-in was cancelled." }), 1500)
+        })
+      )
+      await Browser.open({ url: data.url, presentationStyle: "popover" })
+    })().catch(() => finish({ ok: false, error: "Could not open Google sign-in." }))
+  })
+}
+
+export const signInWithGoogle = async (): Promise<GoogleSignInResult> => {
+  const { Capacitor } = await import("@capacitor/core")
+  if (Capacitor.isNativePlatform()) {
+    return signInWithGoogleNative()
+  }
+
   const supabase = createClient()
   const redirectTo = `${window.location.origin}/auth/callback?popup=1`
 
@@ -304,7 +382,7 @@ export const signInWithGoogle = async (): Promise<
   return await new Promise((resolve) => {
     let settled = false
 
-    const finish = (result: { ok: true } | { ok: false; error: string }) => {
+    const finish = (result: GoogleSignInResult) => {
       if (settled) return
       settled = true
       window.removeEventListener("message", handleMessage)
