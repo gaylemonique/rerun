@@ -6,7 +6,7 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "strict-origin-when-cross-origin",
-  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(self \"https://www.buymeacoffee.com\" \"https://buymeacoffee.com\")",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=()",
   "X-DNS-Prefetch-Control": "off",
 }
 
