@@ -30,6 +30,8 @@ export type Show = {
   tmdbId: number
   title: string
   genre: Genre
+  /** All matching app genres; `genre` is the primary one */
+  genres?: Genre[]
   year: number
   theme: PosterTheme
   posterPath: string | null
@@ -62,6 +64,32 @@ export type Review = {
   likes: number
   season?: number
   episode?: number
+}
+
+export type CommunityReview = {
+  id: string
+  userId: string
+  username: string
+  displayName: string
+  avatarUrl?: string
+  rating: number
+  text: string
+  date: string
+  season?: number
+  episode?: number
+}
+
+export type CommunityShowStats = {
+  avgRating: number | null
+  ratingCount: number
+  trackerCount: number
+}
+
+export type RankedShow = {
+  show: Show
+  trackerCount: number
+  ratingCount: number
+  avgRating: number | null
 }
 
 export type ActivityItem = {

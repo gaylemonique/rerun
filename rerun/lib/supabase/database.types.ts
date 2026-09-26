@@ -172,6 +172,38 @@ export type Database = {
           following: number
         }[]
       }
+      rerun_get_show_community_reviews: {
+        Args: { target_tmdb_id: number; max_results?: number }
+        Returns: {
+          id: string
+          user_id: string
+          username: string
+          display_name: string
+          avatar_url: string | null
+          rating: number
+          text: string
+          season: number | null
+          episode: number | null
+          updated_at: string
+        }[]
+      }
+      rerun_get_show_community_stats: {
+        Args: { target_tmdb_id: number }
+        Returns: {
+          avg_rating: number | null
+          rating_count: number
+          tracker_count: number
+        }[]
+      }
+      rerun_get_community_rankings: {
+        Args: { ranking: "popular" | "top_rated"; max_results?: number }
+        Returns: {
+          tmdb_id: number
+          tracker_count: number
+          rating_count: number
+          avg_rating: number | null
+        }[]
+      }
     }
     Enums: Record<string, never>
     CompositeTypes: Record<string, never>

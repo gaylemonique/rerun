@@ -5,7 +5,8 @@ import Image from "next/image"
 import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
 import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
-import type { Review, Show } from "@/lib/types"
+import { fetchShowCommunityReviews, fetchShowCommunityStats } from "@/lib/community"
+import type { CommunityReview, CommunityShowStats, PublicProfile, Review, Show } from "@/lib/types"
 import { isCurrentlyWatching } from "@/lib/user-library"
 import { formatReviewDate, getEpisodeReview, getReviewLabel } from "@/lib/user-reviews"
 import { StarRating, getPosterClass } from "../ui"
@@ -13,6 +14,7 @@ import { EpisodeStill } from "../episode-still"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
 import { Skeleton } from "../skeleton"
+import { UserAvatar } from "../user-avatar"
 
 type ShowDetailScreenProps = {
   show: Show
@@ -26,7 +28,49 @@ type ShowDetailScreenProps = {
   onRate: (rating: number) => void
   onWriteReview: () => void
   onWriteEpisodeReview: (season: number, episode: number) => void
+  onViewProfile: (userId: string) => void
 }
+
+const CommunityReviewCard = ({
+  review,
+  onViewProfile,
+}: {
+  review: CommunityReview
+  onViewProfile: (userId: string) => void
+}) => (
+  <article className="rounded-xl bg-card/50 p-4">
+    <button
+      type="button"
+      onClick={() => onViewProfile(review.userId)}
+      aria-label={`View ${review.displayName}'s profile`}
+      className="pressable -m-1 flex max-w-full items-center gap-2 rounded-lg p-1 text-left hover:bg-panel/40"
+    >
+      <UserAvatar
+        profile={
+          {
+            id: review.userId,
+            username: review.username,
+            displayName: review.displayName,
+            avatarUrl: review.avatarUrl,
+          } as PublicProfile
+        }
+        size="sm"
+      />
+      <div className="min-w-0">
+        <p className="truncate text-sm font-medium text-ink">{review.displayName}</p>
+        <p className="truncate font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
+          @{review.username} · {getReviewLabel(review)} · {formatReviewDate(review.date)}
+        </p>
+      </div>
+    </button>
+    <div className="mt-2">
+      <StarRating rating={review.rating} />
+    </div>
+    <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-ink/80">
+      {review.text}
+    </p>
+  </article>
+)
 
 type EpisodeRowProps = EpisodeDisplay & {
   index: number
@@ -116,8 +160,12 @@ export const ShowDetailScreen = ({
   onRate,
   onWriteReview,
   onWriteEpisodeReview,
+  onViewProfile,
 }: ShowDetailScreenProps) => {
   const [show, setShow] = useState(initialShow)
+  const [communityReviews, setCommunityReviews] = useState<CommunityReview[]>([])
+  const [communityReviewsLoading, setCommunityReviewsLoading] = useState(true)
+  const [communityStats, setCommunityStats] = useState<CommunityShowStats | null>(null)
   const [episodes, setEpisodes] = useState<EpisodeDisplay[]>([])
   const [detailLoading, setDetailLoading] = useState(true)
   const [episodesLoading, setEpisodesLoading] = useState(true)
@@ -163,6 +211,36 @@ export const ShowDetailScreen = ({
       cancelled = true
     }
   }, [initialShow.tmdbId])
+
+  useEffect(() => {
+    let cancelled = false
+
+    const loadCommunityReviews = async () => {
+      setCommunityReviewsLoading(true)
+      const result = await fetchShowCommunityReviews(initialShow.tmdbId)
+      if (cancelled) return
+      setCommunityReviews(result)
+      setCommunityReviewsLoading(false)
+    }
+
+    loadCommunityReviews()
+    return () => {
+      cancelled = true
+    }
+  }, [initialShow.tmdbId])
+
+  // Re-fetch after the user rates so their own rating shows in the average
+  useEffect(() => {
+    let cancelled = false
+
+    fetchShowCommunityStats(initialShow.tmdbId).then((stats) => {
+      if (!cancelled) setCommunityStats(stats)
+    })
+
+    return () => {
+      cancelled = true
+    }
+  }, [initialShow.tmdbId, initialShow.rating])
 
   useEffect(() => {
     let cancelled = false
@@ -299,7 +377,7 @@ export const ShowDetailScreen = ({
         </div>
         <div className="text-right">
           <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
-            Avg rating
+            TMDB avg
           </p>
           <div className="mt-1 flex items-center justify-end gap-2">
             <StarRating rating={show.avgRating} size="md" />
@@ -307,6 +385,37 @@ export const ShowDetailScreen = ({
           </div>
         </div>
       </div>
+
+      {communityStats && communityStats.trackerCount > 0 && (
+        <div className="mx-4 mb-4 flex animate-fade-in items-center justify-between gap-3 rounded-xl bg-panel/40 px-4 py-3">
+          <div className="min-w-0">
+            <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+              On Rerun
+            </p>
+            <p className="mt-0.5 text-[13px] text-ink/80">
+              {communityStats.trackerCount}{" "}
+              {communityStats.trackerCount === 1 ? "person tracks" : "people track"} this show
+            </p>
+          </div>
+          {communityStats.avgRating != null && communityStats.ratingCount > 0 ? (
+            <div className="shrink-0 text-right">
+              <div className="flex items-center justify-end gap-2">
+                <StarRating rating={communityStats.avgRating} />
+                <span className="text-sm font-medium text-ink">
+                  {communityStats.avgRating.toFixed(1)}
+                </span>
+              </div>
+              <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
+                {communityStats.ratingCount} rating{communityStats.ratingCount === 1 ? "" : "s"}
+              </p>
+            </div>
+          ) : (
+            <p className="shrink-0 font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
+              No ratings yet
+            </p>
+          )}
+        </div>
+      )}
 
       <div className="flex gap-2 px-4 pb-4">
         <button
@@ -460,10 +569,10 @@ export const ShowDetailScreen = ({
         )}
       </section>
 
-      <section className="border-t border-rule px-4 py-4 pb-10">
+      <section className="border-t border-rule px-4 py-4">
         <div className="flex items-center justify-between">
           <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-            Reviews
+            Your reviews
           </h3>
           <button
             type="button"
@@ -504,6 +613,44 @@ export const ShowDetailScreen = ({
                   <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{review.text}</p>
                 )}
               </article>
+            ))}
+          </div>
+        )}
+      </section>
+
+      <section className="border-t border-rule px-4 py-4 pb-10">
+        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+          What others are saying
+        </h3>
+        <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
+          Reviews from Rerun users
+        </p>
+
+        {communityReviewsLoading ? (
+          <div className="mt-3 flex flex-col gap-3" aria-label="Loading reviews">
+            {Array.from({ length: 2 }).map((_, i) => (
+              <div key={i} className="space-y-2 rounded-xl bg-card/50 p-4">
+                <div className="flex items-center gap-2">
+                  <Skeleton className="h-9 w-9 rounded-full" />
+                  <Skeleton className="h-3 w-28" />
+                </div>
+                <Skeleton className="h-3 w-full" />
+                <Skeleton className="h-3 w-2/3" />
+              </div>
+            ))}
+          </div>
+        ) : communityReviews.length === 0 ? (
+          <p className="mt-3 rounded-xl bg-card/50 p-4 text-[13px] leading-relaxed text-muted">
+            No one else on Rerun has reviewed this show yet.
+          </p>
+        ) : (
+          <div className="mt-3 flex flex-col gap-3">
+            {communityReviews.map((review) => (
+              <CommunityReviewCard
+                key={review.id}
+                review={review}
+                onViewProfile={onViewProfile}
+              />
             ))}
           </div>
         )}

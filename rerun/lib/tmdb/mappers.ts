@@ -1,6 +1,6 @@
 import type { Show, PosterTheme } from "@/lib/types"
 import type { TmdbEpisode, TmdbTvDetail, TmdbTvResult } from "./types"
-import { mapTmdbGenreId } from "./genres"
+import { mapTmdbGenreId, mapTmdbGenreIds } from "./genres"
 
 const themeKeys: PosterTheme[] = [
   "t1", "t2", "t3", "t4", "t5", "t6",
@@ -30,6 +30,7 @@ export const mapTmdbShowToShow = (
     tmdbId: show.id,
     title: show.name,
     genre: mapTmdbGenreId(genreIds),
+    genres: mapTmdbGenreIds(genreIds),
     year: getYear(show.first_air_date),
     theme: getFallbackTheme(show.id),
     posterPath: show.poster_path,

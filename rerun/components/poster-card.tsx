@@ -10,6 +10,8 @@ type PosterCardProps = {
   onPress?: () => void
   onTrack?: () => void
   index?: number
+  /** Replaces the default genre/status line under the title */
+  meta?: string
 }
 
 const staggerClasses = [
@@ -36,6 +38,7 @@ export const PosterCard = ({
   onPress,
   onTrack,
   index = 0,
+  meta,
 }: PosterCardProps) => {
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter" || e.key === " ") {
@@ -124,7 +127,7 @@ export const PosterCard = ({
           {show.title}
         </h3>
         <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[8.5px] uppercase tracking-wider text-cream/75">
-          {getMetaLabel(show)}
+          {meta ?? getMetaLabel(show)}
         </p>
       </div>
 

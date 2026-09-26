@@ -1,10 +1,12 @@
 "use client"
 
 import { discoverFilterOptions, yearFilterOptions } from "@/lib/constants"
-import type { GenreFilter, Show, UserProfile } from "@/lib/types"
+import type { NextWatchPick } from "@/lib/community"
+import type { GenreFilter, RankedShow, Show, UserProfile } from "@/lib/types"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
 import { PosterCard } from "../poster-card"
+import { ShowRail } from "../show-rail"
 import { PosterGridSkeleton } from "../skeleton"
 
 type DiscoverScreenProps = {
@@ -18,7 +20,22 @@ type DiscoverScreenProps = {
   onSearchChange: (query: string) => void
   onShowPress: (show: Show) => void
   onTrackShow: (show: Show) => void
+  nextWatch: NextWatchPick[]
+  nextWatchLoading: boolean
+  hasNextWatchSeeds: boolean
+  popularShows: RankedShow[]
+  topRatedShows: RankedShow[]
+  rankingsLoading: boolean
 }
+
+const countLabel = (count: number, singular: string, plural = `${singular}s`) =>
+  `${count} ${count === 1 ? singular : plural}`
+
+const popularMeta = ({ trackerCount }: RankedShow) =>
+  countLabel(trackerCount, "person", "people") + " on Rerun"
+
+const topRatedMeta = ({ avgRating, ratingCount }: RankedShow) =>
+  `★ ${avgRating?.toFixed(1) ?? "–"} · ${countLabel(ratingCount, "rating")}`
 
 const getEmptyMessage = (activeFilter: GenreFilter, hasSearch: boolean) => {
   if (hasSearch) {
@@ -57,8 +74,15 @@ export const DiscoverScreen = ({
   onSearchChange,
   onShowPress,
   onTrackShow,
+  nextWatch,
+  nextWatchLoading,
+  hasNextWatchSeeds,
+  popularShows,
+  topRatedShows,
+  rankingsLoading,
 }: DiscoverScreenProps) => {
   const hasSearch = searchQuery.trim().length > 0
+  const showRails = !hasSearch && activeFilter === "All"
   const searchOverridesFilter = hasSearch && activeFilter !== "All"
   const emptyMessage = getEmptyMessage(activeFilter, hasSearch)
 
@@ -112,6 +136,43 @@ export const DiscoverScreen = ({
           >
             Clear
           </button>
+        </div>
+      )}
+
+      {showRails && (
+        <div className="animate-fade-in pt-1">
+          <ShowRail
+            title="For your next watch"
+            subtitle={hasNextWatchSeeds ? "Based on your ratings and favourite genres" : undefined}
+            items={nextWatch.map(({ show, reason }) => ({ show, meta: reason }))}
+            loading={nextWatchLoading}
+            emptyHint={
+              hasNextWatchSeeds
+                ? undefined
+                : "Rate a few shows 4 stars or higher, or pick favourite genres on your profile, and picks for you will show up here."
+            }
+            onShowPress={onShowPress}
+            onTrackShow={onTrackShow}
+          />
+          <ShowRail
+            title="Popular on Rerun"
+            subtitle="Most tracked by Rerun users"
+            items={popularShows.map((ranked) => ({ show: ranked.show, meta: popularMeta(ranked) }))}
+            loading={rankingsLoading}
+            onShowPress={onShowPress}
+            onTrackShow={onTrackShow}
+          />
+          <ShowRail
+            title="Top rated on Rerun"
+            subtitle="Highest rated by Rerun users"
+            items={topRatedShows.map((ranked) => ({ show: ranked.show, meta: topRatedMeta(ranked) }))}
+            loading={rankingsLoading}
+            onShowPress={onShowPress}
+            onTrackShow={onTrackShow}
+          />
+          <h2 className="px-5 pb-3 font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink lg:px-6">
+            Trending now
+          </h2>
         </div>
       )}
 

@@ -15,7 +15,7 @@ import {
   fetchShowDetail,
   useDebouncedValue,
 } from "@/lib/tmdb/hooks"
-import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
+import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
   computeLogEpisodeUpdate,
@@ -30,6 +30,12 @@ import {
   type UserShowStateUpdate,
 } from "@/lib/user-library"
 import { computeLibraryFilterCounts, computeUserStats } from "@/lib/user-stats"
+import {
+  fetchCommunityRanking,
+  fetchNextWatchPicks,
+  pickRecommendationSeeds,
+  type NextWatchPick,
+} from "@/lib/community"
 import {
   fetchFollowCounts,
   fetchFollowingActivity,
@@ -151,6 +157,12 @@ export const RerunApp = ({
   })
   const [followingFeed, setFollowingFeed] = useState<SocialActivityItem[]>([])
   const [followingFeedLoading, setFollowingFeedLoading] = useState(false)
+  const [statesLoaded, setStatesLoaded] = useState(false)
+  const [nextWatchPicks, setNextWatchPicks] = useState<NextWatchPick[]>([])
+  const [nextWatchLoading, setNextWatchLoading] = useState(false)
+  const [popularShows, setPopularShows] = useState<RankedShow[]>([])
+  const [topRatedShows, setTopRatedShows] = useState<RankedShow[]>([])
+  const [rankingsLoading, setRankingsLoading] = useState(true)
 
   const debouncedSearch = useDebouncedValue(discoverSearch)
 
@@ -176,8 +188,42 @@ export const RerunApp = ({
       setUserStates(states)
       setReviews(userReviews)
       setFollowCounts(counts)
+      setStatesLoaded(true)
     }
     loadStates()
+  }, [profile.id])
+
+  useEffect(() => {
+    let cancelled = false
+
+    // Both rankings often share shows; fetch each TMDB detail once
+    const showCache = new Map<number, Promise<Show[]>>()
+    const fetchShowsCached = async (tmdbIds: number[]) => {
+      const results = await Promise.all(
+        tmdbIds.map((id) => {
+          if (!showCache.has(id)) showCache.set(id, fetchLibraryShows([id]))
+          return showCache.get(id)!
+        })
+      )
+      return results.flat()
+    }
+
+    const loadRankings = async () => {
+      setRankingsLoading(true)
+      const [popular, topRated] = await Promise.all([
+        fetchCommunityRanking("popular", fetchShowsCached),
+        fetchCommunityRanking("top_rated", fetchShowsCached),
+      ])
+      if (cancelled) return
+      setPopularShows(popular)
+      setTopRatedShows(topRated)
+      setRankingsLoading(false)
+    }
+
+    loadRankings()
+    return () => {
+      cancelled = true
+    }
   }, [profile.id])
 
   useEffect(() => {
@@ -345,6 +391,69 @@ export const RerunApp = ({
   )
 
   const activityShows = useMemo(() => libraryShows, [libraryShows])
+
+  const recommendationSeeds = useMemo(
+    () => pickRecommendationSeeds(libraryShows),
+    [libraryShows]
+  )
+  const favoriteGenresKey = profile.favoriteGenres.join(",")
+  const seedKey = `${recommendationSeeds
+    .map((show) => `${show.tmdbId}:${show.rating}`)
+    .join(",")}|${favoriteGenresKey}`
+
+  useEffect(() => {
+    let cancelled = false
+
+    const loadPicks = async () => {
+      setNextWatchLoading(true)
+      const picks = await fetchNextWatchPicks({
+        ratedShows: recommendationSeeds,
+        favoriteGenres: profile.favoriteGenres,
+      })
+      if (cancelled) return
+      setNextWatchPicks(picks)
+      setNextWatchLoading(false)
+    }
+
+    loadPicks()
+    return () => {
+      cancelled = true
+    }
+    // Only re-run when top ratings or favourite genres change, not on every log
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seedKey])
+
+  // Watchlist-only shows stay so the rail's ✓ reflects taps; anything already
+  // started, finished, liked or rated is dropped.
+  const visibleNextWatch = useMemo(() => {
+    const seenIds = new Set(
+      userStates
+        .filter(
+          (state) =>
+            state.watched ||
+            state.liked ||
+            (state.rating ?? 0) > 0 ||
+            (state.currentEpisode ?? 0) > 0 ||
+            (state.status != null && state.status !== "plan")
+        )
+        .map((state) => state.tmdbId)
+    )
+
+    return nextWatchPicks
+      .filter((pick) => !seenIds.has(pick.show.tmdbId))
+      .slice(0, 12)
+      .map((pick) => ({ ...pick, show: mergeUserState(pick.show, userStates) }))
+  }, [nextWatchPicks, userStates])
+
+  const visiblePopularShows = useMemo(
+    () => popularShows.map((ranked) => ({ ...ranked, show: mergeUserState(ranked.show, userStates) })),
+    [popularShows, userStates]
+  )
+
+  const visibleTopRatedShows = useMemo(
+    () => topRatedShows.map((ranked) => ({ ...ranked, show: mergeUserState(ranked.show, userStates) })),
+    [topRatedShows, userStates]
+  )
 
   const handleShowPress = (show: Show) => {
     setSelectedShow(mergeUserState(show, userStates))
@@ -640,6 +749,12 @@ export const RerunApp = ({
           onSearchChange={setDiscoverSearch}
           onShowPress={handleShowPress}
           onTrackShow={handleTrackShow}
+          nextWatch={visibleNextWatch}
+          nextWatchLoading={!statesLoaded || libraryLoading || nextWatchLoading}
+          hasNextWatchSeeds={recommendationSeeds.length > 0 || profile.favoriteGenres.length > 0}
+          popularShows={visiblePopularShows}
+          topRatedShows={visibleTopRatedShows}
+          rankingsLoading={rankingsLoading}
         />
       )}
       {activeTab === "library" && (
@@ -770,6 +885,7 @@ export const RerunApp = ({
               onWriteEpisodeReview={(season, episode) =>
                 handleOpenEpisodeReview(selectedShow, season, episode)
               }
+              onViewProfile={handleViewProfile}
             />
           </div>
         )}

@@ -60,3 +60,8 @@ export const getTvSeason = (showId: number, seasonNumber: number) =>
   tmdbFetch<TmdbSeasonDetail>({
     path: `/tv/${showId}/season/${seasonNumber}`,
   })
+
+export const getTvRecommendations = (showId: number) =>
+  tmdbFetch<TmdbPaginatedResponse<TmdbTvResult>>({
+    path: `/tv/${showId}/recommendations`,
+  })
