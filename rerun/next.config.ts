@@ -6,7 +6,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://image.tmdb.org https://*.supabase.co https://cdn.buymeacoffee.com",
   "font-src 'self' https://cdn.buymeacoffee.com",
-  "frame-src https://www.buymeacoffee.com",
+  "frame-src https://www.buymeacoffee.com https://buymeacoffee.com",
   "connect-src 'self' https://image.tmdb.org https://*.supabase.co wss://*.supabase.co",
   "frame-ancestors 'none'",
   "base-uri 'self'",
@@ -38,7 +38,7 @@ const nextConfig: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://www.buymeacoffee.com")' },
+          { key: "Permissions-Policy", value: 'camera=(), microphone=(), geolocation=(), payment=(self "https://www.buymeacoffee.com" "https://buymeacoffee.com")' },
         ],
       },
     ]
