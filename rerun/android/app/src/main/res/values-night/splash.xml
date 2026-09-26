@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark-mode splash, matching the app dark theme background. -->
+<resources>
+    <color name="splash_background">#1A1517</color>
+    <color name="splash_tile_olive">#9BA06A</color>
+    <color name="splash_tile_rose">#CE8F9E</color>
+    <color name="splash_tile_empty">#3A2C31</color>
+    <bool name="splash_light_status_bar">false</bool>
+</resources>
