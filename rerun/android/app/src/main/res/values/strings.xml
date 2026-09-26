@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Rerun</string>
+    <string name="title_activity_main">Rerun</string>
+    <string name="package_name">com.gaylemonique.rerun</string>
+    <string name="custom_url_scheme">com.gaylemonique.rerun</string>
+</resources>
