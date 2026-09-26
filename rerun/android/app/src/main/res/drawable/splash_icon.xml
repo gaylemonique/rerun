@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="288dp"
+    android:height="288dp"
+    android:viewportWidth="288"
+    android:viewportHeight="288">
+    <group android:pivotX="77.0" android:pivotY="129.75">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M68.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="110.5" android:pivotY="129.75">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M101.5,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="144.0" android:pivotY="129.75">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M135.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="177.5" android:pivotY="129.75">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M168.5,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="211.0" android:pivotY="129.75">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M202.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="77.0" android:pivotY="158.25">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M68.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="110.5" android:pivotY="158.25">
+        <path
+            android:fillColor="@color/splash_tile_olive"
+            android:pathData="M101.5,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="144.0" android:pivotY="158.25">
+        <path
+            android:fillColor="@color/splash_tile_rose"
+            android:pathData="M135.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="177.5" android:pivotY="158.25">
+        <path
+            android:fillColor="@color/splash_tile_empty"
+            android:pathData="M168.5,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+    <group android:pivotX="211.0" android:pivotY="158.25">
+        <path
+            android:fillColor="@color/splash_tile_empty"
+            android:pathData="M202.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+    </group>
+</vector>

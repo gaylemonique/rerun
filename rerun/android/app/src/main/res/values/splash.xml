@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="splash_background">#F9F6F4</color>
+    <color name="splash_tile_olive">#9BA06A</color>
+    <color name="splash_tile_rose">#CE8F9E</color>
+    <color name="splash_tile_empty">#D8C8CC</color>
+</resources>

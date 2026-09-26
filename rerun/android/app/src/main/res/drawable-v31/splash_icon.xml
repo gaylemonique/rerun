@@ -1,0 +1,266 @@
+<?xml version="1.0" encoding="utf-8"?>
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt">
+    <aapt:attr name="android:drawable">
+        <vector
+            android:width="288dp"
+            android:height="288dp"
+            android:viewportWidth="288"
+            android:viewportHeight="288">
+            <group android:name="tile0"
+                android:pivotX="77.0" android:pivotY="129.75"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill0"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M68.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile1"
+                android:pivotX="110.5" android:pivotY="129.75"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill1"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M101.5,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile2"
+                android:pivotX="144.0" android:pivotY="129.75"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill2"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M135.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile3"
+                android:pivotX="177.5" android:pivotY="129.75"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill3"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M168.5,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile4"
+                android:pivotX="211.0" android:pivotY="129.75"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill4"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M202.0,119.25h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile5"
+                android:pivotX="77.0" android:pivotY="158.25"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill5"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M68.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile6"
+                android:pivotX="110.5" android:pivotY="158.25"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill6"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M101.5,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile7"
+                android:pivotX="144.0" android:pivotY="158.25"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill7"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M135.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile8"
+                android:pivotX="177.5" android:pivotY="158.25"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill8"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M168.5,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+            <group android:name="tile9"
+                android:pivotX="211.0" android:pivotY="158.25"
+                android:scaleX="0.85" android:scaleY="0.85">
+                <path android:name="fill9"
+                    android:fillColor="@color/splash_tile_empty"
+                    android:pathData="M202.0,147.75h18a4,4 0 0 1 4,4v13a4,4 0 0 1 -4,4h-18a4,4 0 0 1 -4,-4v-13a4,4 0 0 1 4,-4z" />
+            </group>
+        </vector>
+    </aapt:attr>
+    <target android:name="tile0">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="200" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="200" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill0">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="200" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile1">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="290" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="290" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill1">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="290" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile2">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="380" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="380" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill2">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="380" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile3">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="470" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="470" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill3">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="470" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile4">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="560" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="560" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill4">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="560" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile5">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="650" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="650" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill5">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="650" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile6">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="740" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="740" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill6">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_olive"
+                android:startOffset="740" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile7">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="830" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="830" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="fill7">
+        <aapt:attr name="android:animation">
+            <objectAnimator android:propertyName="fillColor" android:valueType="colorType"
+                android:valueFrom="@color/splash_tile_empty"
+                android:valueTo="@color/splash_tile_rose"
+                android:startOffset="830" android:duration="500" android:interpolator="@interpolator/site_ease" />
+        </aapt:attr>
+    </target>
+    <target android:name="tile8">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="920" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="920" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+    <target android:name="tile9">
+        <aapt:attr name="android:animation">
+            <set>
+                <objectAnimator android:propertyName="scaleX" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="1010" android:duration="500" android:interpolator="@interpolator/site_ease" />
+                <objectAnimator android:propertyName="scaleY" android:valueType="floatType"
+                    android:valueFrom="0.85" android:valueTo="1"
+                    android:startOffset="1010" android:duration="500" android:interpolator="@interpolator/site_ease" />
+            </set>
+        </aapt:attr>
+    </target>
+</animated-vector>
