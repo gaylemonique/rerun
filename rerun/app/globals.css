@@ -213,6 +213,14 @@ body {
 }
 
 /* ── Scroll & safe area ── */
+/* Every screen scrolls inside its own container (body is overflow-hidden),
+   so this goes on all elements rather than just html. */
+@media (prefers-reduced-motion: no-preference) {
+  * {
+    scroll-behavior: smooth;
+  }
+}
+
 .scrollbar-hide {
   -ms-overflow-style: none;
   scrollbar-width: none;

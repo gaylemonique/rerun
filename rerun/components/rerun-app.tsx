@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { signOut, getInitials } from "@/lib/auth"
 import { AppShell } from "./app-shell"
 import { DesktopSidebar } from "./desktop-sidebar"
@@ -109,6 +109,7 @@ export const RerunApp = ({
     setProfile(initialProfile)
   }, [initialProfile])
   const [activeTab, setActiveTab] = useState<TabId>(initialRoute.tab)
+  const tabScrollRef = useRef<HTMLDivElement>(null)
   const [selectedShow, setSelectedShow] = useState<Show | null>(null)
   const [logSheetOpen, setLogSheetOpen] = useState(false)
   const [watchlistSheetOpen, setWatchlistSheetOpen] = useState(false)
@@ -642,6 +643,11 @@ export const RerunApp = ({
   }
 
   const handleTabChange = (tab: TabId) => {
+    // Tapping the tab you're already on, with nothing open over it, scrolls back to the top.
+    if (tab === activeTab && !selectedShow && !settingsOpen && !viewedProfile && !followList) {
+      tabScrollRef.current?.scrollTo({ top: 0 })
+      return
+    }
     setSelectedShow(null)
     setSettingsOpen(false)
     setViewedProfile(null)
@@ -818,6 +824,7 @@ export const RerunApp = ({
     >
       <main className="flex min-h-0 flex-1 flex-col overflow-hidden lg:flex-row">
         <div
+          ref={tabScrollRef}
           className={`scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 lg:pb-6 ${
             selectedShow && !showSocialOverlay ? "hidden lg:block lg:max-w-[min(520px,42%)] lg:shrink-0 lg:border-r lg:border-rule" : ""
           } ${showSocialOverlay ? "hidden" : ""}`}
