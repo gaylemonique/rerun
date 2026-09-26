@@ -10,8 +10,10 @@ const DESKTOP_Y_MARGIN = "18"
 // The nodes the widget adds to <body>, kept so later mounts reuse them.
 let widgetNodes: HTMLElement[] | null = null
 let loading = false
-// Whether a SupportWidget is mounted right now.
+// Whether the button should show: mounted, and no sheet or dialog is open.
 let wanted = false
+
+const SHEET_SELECTOR = '[role="dialog"], [aria-modal="true"]'
 
 const setVisible = (visible: boolean) => {
   widgetNodes?.forEach((node) => {
@@ -57,14 +59,31 @@ const loadWidget = () => {
   document.body.appendChild(script)
 }
 
-// Floating Buy Me a Coffee button, shown while this component is mounted.
+// Floating Buy Me a Coffee button, shown on every screen. It hides while a
+// sheet or dialog is open so it doesn't cover the sheet's buttons.
 export const SupportWidget = () => {
   useEffect(() => {
-    wanted = true
-    if (widgetNodes) setVisible(true)
+    const update = () => {
+      const next = !document.querySelector(SHEET_SELECTOR)
+      if (next === wanted) return
+      wanted = next
+      setVisible(wanted)
+    }
+
+    wanted = !document.querySelector(SHEET_SELECTOR)
+    if (widgetNodes) setVisible(wanted)
     else if (!loading) loadWidget()
 
+    const observer = new MutationObserver(update)
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+      attributes: true,
+      attributeFilter: ["role", "aria-modal"],
+    })
+
     return () => {
+      observer.disconnect()
       wanted = false
       setVisible(false)
     }

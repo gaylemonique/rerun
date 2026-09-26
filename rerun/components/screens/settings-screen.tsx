@@ -6,7 +6,6 @@ import { USERNAME_MAX_LENGTH } from "@/lib/security/validation"
 import type { UserProfile } from "@/lib/types"
 import { MobileHeader } from "../mobile-header"
 import { PalettePicker } from "../palette-picker"
-import { SupportWidget } from "../support-widget"
 
 type SettingsScreenProps = {
   profile: UserProfile
@@ -178,7 +177,6 @@ export const SettingsScreen = ({
 
   return (
     <div className="flex flex-col">
-      <SupportWidget />
       <MobileHeader
         title="Settings"
         subtitle="Themes, privacy, and account"
