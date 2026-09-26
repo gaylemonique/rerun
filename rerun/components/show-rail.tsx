@@ -54,7 +54,7 @@ export const ShowRail = ({
           {emptyHint}
         </p>
       ) : (
-        <ul className="scrollbar-hide mt-3 flex snap-x gap-3 overflow-x-auto overscroll-x-contain px-5 pb-1 lg:px-6">
+        <ul className="scrollbar-hide mt-3 flex snap-x scroll-px-5 gap-3 overflow-x-auto overscroll-x-contain px-5 pb-1 lg:scroll-px-6 lg:px-6">
           {items.map(({ show, meta }, index) => (
             <li key={show.id} className="w-[128px] shrink-0 snap-start lg:w-[150px]">
               <PosterCard
