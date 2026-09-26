@@ -35,7 +35,12 @@ export const AuthScreen = ({
   const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
 
-  const handleSubmit = async () => {
+  const passwordsMismatch =
+    mode === "signup" && confirmPassword.length > 0 && password !== confirmPassword
+
+  const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (busy) return
     setError(null)
     setLoading(true)
 
@@ -74,10 +79,6 @@ export const AuthScreen = ({
     await onSuccess("login")
   }
 
-  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") handleSubmit()
-  }
-
   const handleModeSwitch = (next: AuthMode) => {
     setMode(next)
     setError(null)
@@ -114,8 +115,12 @@ export const AuthScreen = ({
       </header>
 
       <div className="scrollbar-hide flex min-h-0 flex-1 flex-col overflow-y-auto">
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 py-6 lg:max-w-lg lg:px-8 lg:py-10">
-          <div className="flex gap-1 pb-6" role="tablist">
+        <form
+          noValidate
+          onSubmit={handleSubmit}
+          className="mx-auto flex w-full max-w-md flex-1 flex-col px-6 py-6 lg:max-w-lg lg:px-8 lg:py-10"
+        >
+          <div className="flex gap-1 rounded-full bg-panel/40 p-1" role="tablist" aria-label="Account">
             {(["signup", "login"] as const).map((tab) => {
               const isActive = mode === tab
               return (
@@ -137,11 +142,6 @@ export const AuthScreen = ({
             })}
           </div>
 
-          <p className="animate-fade-in text-[13px] leading-relaxed text-muted lg:text-[14px]">
-            {mode === "signup"
-              ? "Create your account with email, a unique username, and a password."
-              : "Log in with your username to pick up where you left off."}
-          </p>
 
           <button
             type="button"
@@ -193,8 +193,8 @@ export const AuthScreen = ({
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
+                  enterKeyHint="next"
                   onChange={setEmail}
-                  onKeyDown={handleKeyDown}
                 />
               </div>
             )}
@@ -211,8 +211,13 @@ export const AuthScreen = ({
               autoCorrect="off"
               spellCheck={false}
               maxLength={USERNAME_MAX_LENGTH}
+              enterKeyHint="next"
+              hint={
+                mode === "signup"
+                  ? "Letters, numbers, dots and underscores. This is how friends find you."
+                  : "Use your username, not your email."
+              }
               onChange={(value) => setUsername(sanitizeUsernameField(value))}
-              onKeyDown={handleKeyDown}
             />
             <AuthInput
               id="password"
@@ -221,8 +226,8 @@ export const AuthScreen = ({
               value={password}
               placeholder={mode === "signup" ? `At least ${PASSWORD_MIN_LENGTH} characters` : "Your password"}
               autoComplete={mode === "signup" ? "new-password" : "current-password"}
+              enterKeyHint={mode === "signup" ? "next" : "go"}
               onChange={setPassword}
-              onKeyDown={handleKeyDown}
             />
             {mode === "signup" && (
               <div className="animate-fade-in">
@@ -233,8 +238,10 @@ export const AuthScreen = ({
                   value={confirmPassword}
                   placeholder="Repeat your password"
                   autoComplete="new-password"
+                  enterKeyHint="go"
+                  invalid={passwordsMismatch}
+                  hint={passwordsMismatch ? "Passwords don't match yet." : undefined}
                   onChange={setConfirmPassword}
-                  onKeyDown={handleKeyDown}
                 />
               </div>
             )}
@@ -251,15 +258,14 @@ export const AuthScreen = ({
 
           <div className="mt-auto pt-8 lg:pt-10">
             <button
-              type="button"
+              type="submit"
               disabled={busy}
-              onClick={handleSubmit}
               className="pressable w-full rounded-full bg-olive py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-cream shadow-[0_4px_16px_rgba(101,105,55,0.25)] hover:bg-olive-deep disabled:opacity-50"
             >
               {loading ? "Please wait..." : mode === "signup" ? "Create account" : "Log in"}
             </button>
           </div>
-        </div>
+        </form>
       </div>
     </div>
   )

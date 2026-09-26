@@ -18,19 +18,8 @@ import {
 import { createClient } from "@/lib/supabase/client"
 import type { Genre, UserProfile } from "@/lib/types"
 import { AvatarPicker } from "../avatar-picker"
+import { GenrePicker } from "../genre-picker"
 import { AuthInput } from "./auth-input"
-
-const genreOptions: Genre[] = [
-  "Drama",
-  "Comedy",
-  "Sci-Fi",
-  "Crime",
-  "Horror",
-  "Mystery",
-  "Thriller",
-  "Western",
-  "Romance",
-]
 
 /** Keep only plain username characters while typing (no emails / spaces). */
 const sanitizeUsernameField = (value: string) =>
@@ -99,14 +88,6 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
     load()
   }, [])
 
-  const handleToggleGenre = (genre: Genre) => {
-    setFavoriteGenres((prev) =>
-      prev.includes(genre)
-        ? prev.filter((g) => g !== genre)
-        : [...prev, genre]
-    )
-  }
-
   const handleNext = () => {
     setError(null)
 
@@ -134,6 +115,12 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
     }
 
     setStep(2)
+  }
+
+  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault()
+    if (step === 1) handleNext()
+    else if (!loading) handleComplete()
   }
 
   const handleComplete = async () => {
@@ -174,7 +161,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
   }
 
   return (
-    <div className="flex h-full min-h-0 flex-col animate-fade-in">
+    <form noValidate onSubmit={handleSubmit} className="flex h-full min-h-0 flex-col animate-fade-in">
       <header className="header-blur border-b border-rule px-6 py-5 lg:px-8">
         <div className="mx-auto w-full max-w-md lg:max-w-lg">
           <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
@@ -186,10 +173,10 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
           <p className="mt-2 text-[13px] text-muted lg:text-[14px]">
             {step === 1
               ? "This is how you'll appear on Rerun."
-              : "Pick genres you love — we'll tailor your discover feed."}
+              : "Pick the genres you watch most. They'll show on your profile."}
           </p>
 
-          <div className="mt-4 flex gap-2">
+          <div className="mt-4 flex gap-2" aria-hidden="true">
             <div
               className={`h-1 flex-1 rounded-full transition-all duration-500 ${
                 step >= 1 ? "bg-rose-deep" : "bg-rule"
@@ -264,6 +251,8 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                     autoCorrect="off"
                     spellCheck={false}
                     maxLength={USERNAME_MAX_LENGTH}
+                    enterKeyHint="next"
+                    hint="Letters, numbers, dots and underscores."
                     onChange={(value) => setUsername(sanitizeUsernameField(value))}
                   />
                 )}
@@ -274,6 +263,7 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                   placeholder="Gabe Alvarez"
                   autoComplete="name"
                   maxLength={DISPLAY_NAME_MAX_LENGTH}
+                  enterKeyHint="next"
                   onChange={setDisplayName}
                 />
                 <div>
@@ -290,51 +280,45 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
                     onChange={(e) => setBio(e.target.value)}
                     maxLength={BIO_MAX_LENGTH}
                     rows={3}
-                    className="pressable w-full resize-none rounded-xl border border-rule bg-bg px-4 py-3 text-[15px] text-ink placeholder:text-muted/60 outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"
+                    aria-describedby="bio-count"
+                    className="w-full resize-none rounded-xl border border-rule bg-bg px-4 py-3 text-[15px] text-ink placeholder:text-muted/60 outline-none focus:border-rose focus:shadow-[0_0_0_3px_rgba(206,143,158,0.15)]"
                   />
+                  <p
+                    id="bio-count"
+                    className="mt-1.5 text-right font-[family-name:var(--font-space-mono)] text-[10px] text-muted"
+                  >
+                    {bio.length}/{BIO_MAX_LENGTH}
+                  </p>
                 </div>
               </div>
             </div>
           ) : (
-            <div className="flex animate-slide-in-right flex-wrap gap-2">
-              {genreOptions.map((genre) => {
-                const selected = favoriteGenres.includes(genre)
-                return (
-                  <button
-                    key={genre}
-                    type="button"
-                    aria-pressed={selected}
-                    onClick={() => handleToggleGenre(genre)}
-                    className={`pressable rounded-2xl border px-4 py-2 font-[family-name:var(--font-space-mono)] text-[11px] uppercase tracking-wider ${
-                      selected
-                        ? "border-olive bg-olive text-cream shadow-[0_2px_8px_rgba(101,105,55,0.25)]"
-                        : "border-rule text-muted hover:border-rose/30 hover:bg-panel/50"
-                    }`}
-                  >
-                    {genre}
-                  </button>
-                )
-              })}
+            <div className="animate-slide-in-right">
+              <GenrePicker selected={favoriteGenres} onChange={setFavoriteGenres} />
+              <p className="mt-4 text-[13px] text-muted" aria-live="polite">
+                {favoriteGenres.length === 0
+                  ? "Pick at least one. You can change these on your profile later."
+                  : `${favoriteGenres.length} picked. You can change these on your profile later.`}
+              </p>
             </div>
           )}
+        </div>
+      </div>
 
+      <div className="safe-bottom border-t border-rule px-6 py-5 lg:px-8">
+        <div className="mx-auto w-full max-w-md lg:max-w-lg">
+          {/* Sits by the button so it's visible no matter how far the form is scrolled. */}
           {error && (
             <p
-              className="mt-4 animate-scale-in rounded-xl bg-card/80 px-4 py-2.5 text-[13px] text-rose-deep"
+              className="mb-3 animate-scale-in rounded-xl bg-card/80 px-4 py-2.5 text-[13px] text-rose-deep"
               role="alert"
             >
               {error}
             </p>
           )}
-        </div>
-      </div>
-
-      <div className="border-t border-rule px-6 py-5 lg:px-8">
-        <div className="mx-auto w-full max-w-md lg:max-w-lg">
           {step === 1 ? (
             <button
-              type="button"
-              onClick={handleNext}
+              type="submit"
               className="pressable w-full rounded-full bg-ink py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-bg shadow-[0_4px_16px_rgba(59,44,48,0.2)] hover:bg-ink/90"
             >
               Continue
@@ -343,15 +327,17 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
             <div className="flex gap-3">
               <button
                 type="button"
-                onClick={() => setStep(1)}
+                onClick={() => {
+                  setError(null)
+                  setStep(1)
+                }}
                 className="pressable flex-1 rounded-full border border-rule py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-muted hover:border-rose/30 hover:bg-panel/40"
               >
                 Back
               </button>
               <button
-                type="button"
+                type="submit"
                 disabled={loading}
-                onClick={handleComplete}
                 className="pressable flex-[2] rounded-full bg-olive py-3.5 font-[family-name:var(--font-space-mono)] text-[12px] uppercase tracking-wider text-cream shadow-[0_4px_16px_rgba(101,105,55,0.25)] hover:bg-olive-deep disabled:opacity-50"
               >
                 {loading ? "Saving..." : "Start watching"}
@@ -360,6 +346,6 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
           )}
         </div>
       </div>
-    </div>
+    </form>
   )
 }
