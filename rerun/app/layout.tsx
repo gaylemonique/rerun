@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Anton, Inter, Space_Mono } from "next/font/google"
+import { OfflineNotice } from "@/components/offline-notice"
+import { ServiceWorkerRegister } from "@/components/service-worker-register"
 import { ThemeProvider } from "@/components/theme-provider"
 import { themeInitScript } from "@/lib/theme"
 import "./globals.css"
@@ -51,6 +53,8 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex h-dvh max-h-dvh w-full items-stretch justify-center overflow-hidden bg-chrome py-0 sm:items-center sm:py-8 md:items-stretch md:bg-bg md:py-0">
         <ThemeProvider>
           <div className="flex h-full min-h-0 w-full flex-1 flex-col">{children}</div>
+          <OfflineNotice />
+          <ServiceWorkerRegister />
         </ThemeProvider>
       </body>
     </html>

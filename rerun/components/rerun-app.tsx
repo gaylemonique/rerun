@@ -472,7 +472,19 @@ export const RerunApp = ({
 
       setSelectedShow((current) => (current?.tmdbId === show.tmdbId ? mergedShow : current))
       saveUserShowState(merged).then((states) => {
-        if (states) setUserStates(states)
+        if (states) {
+          setUserStates(states)
+          return
+        }
+
+        // The save failed (for example with no connection). Put back what was saved
+        // instead of leaving a change on screen that did not stick.
+        const saved = prev.find((s) => s.tmdbId === show.tmdbId)
+        setUserStates((current) => {
+          const others = current.filter((s) => s.tmdbId !== show.tmdbId)
+          return saved ? [...others, saved] : others
+        })
+        setSelectedShow((current) => (current?.tmdbId === show.tmdbId ? show : current))
       })
 
       return upsertUserShowState(prev, merged)

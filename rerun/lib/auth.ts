@@ -1,6 +1,8 @@
 import type { Genre, UserProfile } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
+import { clearOfflineData } from "@/lib/offline/data-cache"
+import { isDeviceOffline, isNetworkFailure } from "@/lib/offline/events"
 import {
   normalizeUsernameInput,
   validateBio,
@@ -257,6 +259,7 @@ export const signOut = async () => {
   // Local scope clears this browser's session. Global logout fails with 403
   // when the auth user was deleted server-side (e.g. clear-accounts script).
   await supabase.auth.signOut({ scope: "local" })
+  await clearOfflineData()
 }
 
 const GOOGLE_OAUTH_POPUP_MESSAGE = "rerun-oauth-complete"
@@ -660,7 +663,8 @@ export const bootstrapAuth = async (): Promise<AuthBootstrap> => {
   const { data: { user }, error } = await supabase.auth.getUser()
 
   if (error || !user) {
-    if (error) {
+    // Being offline is not the same as being signed out, so keep the session.
+    if (error && !isNetworkFailure(error) && !isDeviceOffline()) {
       await supabase.auth.signOut({ scope: "local" })
     }
     return { status: "unauthenticated" }

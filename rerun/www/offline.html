@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Offline · Rerun</title>
+  <style>
+    :root { --bg: #f9f6f4; --ink: #3b2c30; --muted: #6f5a63; --olive: #818455; --cream: #f9f6f4; --rule: #e6d5d8; }
+    @media (prefers-color-scheme: dark) {
+      :root { --bg: #1a1517; --ink: #f4ecee; --muted: #b7a3aa; --olive: #9ba06a; --cream: #1a1517; --rule: #3a2d31; }
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; margin: 0; }
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: max(24px, env(safe-area-inset-top)) 24px max(24px, env(safe-area-inset-bottom));
+      background: var(--bg);
+      color: var(--ink);
+      font: 400 16px/1.55 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+    main { width: 100%; max-width: 360px; }
+    .tiles { display: grid; grid-template-columns: repeat(5, 22px); gap: 5px; margin-bottom: 28px; }
+    .tiles i { display: block; height: 18px; border-radius: 4px; background: #d8c8cc; }
+    .tiles i.o { background: #9ba06a; }
+    .tiles i.r { background: #ce8f9e; }
+    @media (prefers-color-scheme: dark) { .tiles i { background: #4b3f43; } .tiles i.o { background: #9ba06a; } .tiles i.r { background: #ce8f9e; } }
+    h1 { margin: 0 0 10px; font: 400 2rem/1.1 Anton, Impact, "Arial Narrow", sans-serif; letter-spacing: 0.01em; }
+    p { margin: 0 0 12px; color: var(--muted); }
+    button {
+      margin-top: 12px;
+      width: 100%;
+      min-height: 52px;
+      border: 0;
+      border-radius: 9999px;
+      background: var(--olive);
+      color: var(--cream);
+      font: 400 12px/1 ui-monospace, "Space Mono", Menlo, monospace;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      cursor: pointer;
+    }
+    button:active { transform: scale(0.98); }
+    button:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+    .status { min-height: 1.5em; margin-top: 12px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="tiles" aria-hidden="true"><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="o"></i><i class="r"></i><i></i><i></i></div>
+    <h1>You're offline</h1>
+    <p>Rerun couldn't connect. Check your internet connection and try again.</p>
+    <p>After you've used Rerun online once, it keeps the shows and diary you've opened so you can look at them without a connection.</p>
+    <button id="retry" type="button">Try again</button>
+    <p class="status" id="status" role="status" aria-live="polite"></p>
+  </main>
+  <script>
+    // Inside the Android app this page is served from a local address, so send people to the live site.
+    var target = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && location.port === ""
+      ? "https://rerun-diary.vercel.app/"
+      : "/";
+    var status = document.getElementById("status");
+    function retry() {
+      status.textContent = "Trying again…";
+      window.location.replace(target);
+    }
+    document.getElementById("retry").addEventListener("click", retry);
+    window.addEventListener("online", retry);
+  </script>
+</body>
+</html>
