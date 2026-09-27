@@ -38,8 +38,8 @@ export const fetchNotifications = async (
 
   return rows.flatMap((row): AppNotification[] => {
     const actorRow = row.actor_id ? profileById.get(row.actor_id) : undefined
-    // Someone who has since removed their profile name can't be shown, so skip them.
-    if (row.type !== "new_episode" && (!actorRow?.username || !actorRow.display_name)) return []
+    // Someone whose profile can't be shown (no username) is skipped.
+    if (row.type !== "new_episode" && !actorRow?.username) return []
 
     const show = row.tmdb_id ? showByTmdbId.get(row.tmdb_id) : undefined
 
@@ -53,7 +53,8 @@ export const fetchNotifications = async (
           ? {
               id: actorRow.id,
               username: actorRow.username ?? "",
-              displayName: actorRow.display_name ?? "",
+              // Accounts that haven't finished onboarding have no display name yet.
+              displayName: actorRow.display_name || actorRow.username || "",
               avatarUrl: actorRow.avatar_url ?? undefined,
             }
           : undefined,

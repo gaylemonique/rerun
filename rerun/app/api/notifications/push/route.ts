@@ -46,7 +46,7 @@ export const POST = async (request: NextRequest) => {
     notification.actor_id
       ? admin
           .from("rerun_profiles")
-          .select("display_name")
+          .select("display_name, username")
           .eq("id", notification.actor_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
@@ -73,7 +73,7 @@ export const POST = async (request: NextRequest) => {
     episode: notification.episode ?? undefined,
     episodeCount: notification.episode_count,
     showTitle: showTitle ?? undefined,
-    actorName: actor?.display_name ?? undefined,
+    actorName: actor?.display_name || actor?.username || undefined,
   })
 
   const data: Record<string, string> = {
