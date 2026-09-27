@@ -2,6 +2,7 @@ import type { Genre, UserProfile } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
 import { clearOfflineData } from "@/lib/offline/data-cache"
+import { flushOutbox } from "@/lib/offline/sync"
 import { isDeviceOffline, isNetworkFailure } from "@/lib/offline/events"
 import {
   normalizeUsernameInput,
@@ -258,6 +259,8 @@ export const signOut = async () => {
   const supabase = createClient()
   // Local scope clears this browser's session. Global logout fails with 403
   // when the auth user was deleted server-side (e.g. clear-accounts script).
+  // Changes made offline are wiped with the rest of the local copy, so send them first.
+  await Promise.race([flushOutbox().catch(() => {}), new Promise((resolve) => setTimeout(resolve, 4000))])
   await supabase.auth.signOut({ scope: "local" })
   await clearOfflineData()
 }

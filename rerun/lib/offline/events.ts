@@ -1,8 +1,26 @@
 export const WRITE_BLOCKED_EVENT = "rerun:write-blocked"
+export const OUTBOX_CHANGED_EVENT = "rerun:outbox-changed"
+export const OUTBOX_SYNCED_EVENT = "rerun:outbox-synced"
+export const SYNC_FAILED_EVENT = "rerun:sync-failed"
+
+let quietWrites = 0
+
+/**
+ * Run a write that is allowed to wait in the outbox. While it runs, a failed request is
+ * not announced as "not saved", because the change is kept and will be sent later.
+ */
+export const quietly = async <T>(work: () => Promise<T>): Promise<T> => {
+  quietWrites++
+  try {
+    return await work()
+  } finally {
+    quietWrites--
+  }
+}
 
 /** Tell the UI a change could not be sent because there is no connection. */
 export const emitWriteBlocked = () => {
-  if (typeof window === "undefined") return
+  if (typeof window === "undefined" || quietWrites > 0) return
   window.dispatchEvent(new Event(WRITE_BLOCKED_EVENT))
 }
 

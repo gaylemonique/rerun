@@ -15,6 +15,7 @@ import {
   fetchShowDetail,
   useDebouncedValue,
 } from "@/lib/tmdb/hooks"
+import { OUTBOX_SYNCED_EVENT } from "@/lib/offline/events"
 import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
@@ -193,6 +194,16 @@ export const RerunApp = ({
     }
     loadStates()
   }, [profile.id])
+
+  useEffect(() => {
+    const refreshAfterSync = async () => {
+      const [states, userReviews] = await Promise.all([fetchUserShowStates(), fetchUserReviews()])
+      setUserStates(states)
+      setReviews(userReviews)
+    }
+    window.addEventListener(OUTBOX_SYNCED_EVENT, refreshAfterSync)
+    return () => window.removeEventListener(OUTBOX_SYNCED_EVENT, refreshAfterSync)
+  }, [])
 
   useEffect(() => {
     let cancelled = false

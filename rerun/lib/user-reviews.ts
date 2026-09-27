@@ -2,6 +2,14 @@ import type { Review, Show } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
 import { validateReviewText } from "@/lib/security/validation"
+import { isDeviceOffline, isNetworkFailure, quietly } from "@/lib/offline/events"
+import {
+  queueReview,
+  readOutbox,
+  removeReview,
+  reviewKey,
+  type PendingReview,
+} from "@/lib/offline/outbox"
 
 type RerunReviewRow = Database["public"]["Tables"]["rerun_reviews"]["Row"]
 
@@ -50,6 +58,38 @@ export const getReviewLabel = (review: Pick<Review, "season" | "episode">) => {
   return "Show review"
 }
 
+const PENDING_PREFIX = "pending-"
+
+const pendingReviewFrom = (pending: PendingReview): Review => ({
+  id: `${PENDING_PREFIX}${reviewKey(pending)}`,
+  showId: `tmdb-${pending.tmdbId}`,
+  tmdbId: pending.tmdbId,
+  showTitle: "",
+  theme: "t1",
+  rating: pending.rating,
+  text: pending.text,
+  date: pending.queuedAt,
+  likes: 0,
+  season: pending.season,
+  episode: pending.episode,
+})
+
+/** Reviews written offline show up right away, marked by a temporary id, until they are sent. */
+const withPendingReviews = (userId: string, reviews: Review[]) => {
+  const pending = Object.values(readOutbox(userId).reviews)
+  if (pending.length === 0) return reviews
+
+  const pendingKeys = new Set(pending.map(reviewKey))
+  const kept = reviews.filter((r) => !pendingKeys.has(reviewKey(r)))
+  const replaced = pending.map((p) => {
+    const existing = reviews.find((r) => reviewKey(r) === reviewKey(p))
+    return existing
+      ? { ...existing, rating: p.rating, text: p.text, date: p.queuedAt }
+      : pendingReviewFrom(p)
+  })
+  return [...replaced, ...kept]
+}
+
 export const fetchUserReviews = async (): Promise<Review[]> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -61,17 +101,19 @@ export const fetchUserReviews = async (): Promise<Review[]> => {
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false })
 
-  if (error || !data) return []
-  return data.map((row) => mapRow(row))
+  if (error || !data) return withPendingReviews(user.id, [])
+  return withPendingReviews(user.id, data.map((row) => mapRow(row)))
 }
 
-export const saveReview = async (input: ReviewInput): Promise<Review | null> => {
-  const supabase = createClient()
-  const { data: { user } } = await supabase.auth.getUser()
-  if (!user || input.rating < 1 || input.rating > 5) return null
+type SendReviewResult = { review: Review | null; error: unknown }
 
-  const textError = validateReviewText(input.text)
-  if (textError) return null
+/** Send one review to the server. Used for a fresh save and for replaying a queued one. */
+export const sendReview = async (
+  userId: string,
+  input: ReviewInput
+): Promise<SendReviewResult> => {
+  const supabase = createClient()
+  const user = { id: userId }
 
   const isEpisodeReview = input.season != null && input.episode != null
 
@@ -85,7 +127,7 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
   }
 
   if (isEpisodeReview) {
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from("rerun_reviews")
       .select("id")
       .eq("user_id", user.id)
@@ -94,6 +136,8 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
       .eq("episode", input.episode!)
       .maybeSingle()
 
+    if (lookupError && isNetworkFailure(lookupError)) return { review: null, error: lookupError }
+
     if (existing) {
       const { data, error } = await supabase
         .from("rerun_reviews")
@@ -102,11 +146,11 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
         .select()
         .single()
 
-      if (error || !data) return null
-      return mapRow(data)
+      if (error || !data) return { review: null, error }
+      return { review: mapRow(data), error: null }
     }
   } else {
-    const { data: existing } = await supabase
+    const { data: existing, error: lookupError } = await supabase
       .from("rerun_reviews")
       .select("id")
       .eq("user_id", user.id)
@@ -115,6 +159,8 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
       .is("episode", null)
       .maybeSingle()
 
+    if (lookupError && isNetworkFailure(lookupError)) return { review: null, error: lookupError }
+
     if (existing) {
       const { data, error } = await supabase
         .from("rerun_reviews")
@@ -123,8 +169,8 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
         .select()
         .single()
 
-      if (error || !data) return null
-      return mapRow(data)
+      if (error || !data) return { review: null, error }
+      return { review: mapRow(data), error: null }
     }
   }
 
@@ -134,18 +180,53 @@ export const saveReview = async (input: ReviewInput): Promise<Review | null> => 
     .select()
     .single()
 
-  if (error || !data) {
-    console.error("Failed to save review:", error?.message)
-    return null
+  if (error || !data) return { review: null, error }
+
+  return { review: mapRow(data), error: null }
+}
+
+export const saveReview = async (input: ReviewInput): Promise<Review | null> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user || input.rating < 1 || input.rating > 5) return null
+
+  const textError = validateReviewText(input.text)
+  if (textError) return null
+
+  const { review, error } = await quietly(() => sendReview(user.id, input))
+
+  if (review) {
+    removeReview(user.id, reviewKey(input))
+    return review
   }
 
-  return mapRow(data)
+  // No connection: keep the review and send it when the connection is back.
+  if (isNetworkFailure(error) || isDeviceOffline()) {
+    const pending: PendingReview = {
+      tmdbId: input.tmdbId,
+      rating: input.rating,
+      text: input.text.trim(),
+      season: input.season,
+      episode: input.episode,
+      queuedAt: new Date().toISOString(),
+    }
+    if (queueReview(user.id, pending)) return pendingReviewFrom(pending)
+  }
+
+  console.error("Failed to save review")
+  return null
 }
 
 export const deleteReview = async (reviewId: string): Promise<boolean> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return false
+
+  // A review still waiting to be sent only exists on this device, so just drop it.
+  if (reviewId.startsWith(PENDING_PREFIX)) {
+    removeReview(user.id, reviewId.slice(PENDING_PREFIX.length))
+    return true
+  }
 
   const { error } = await supabase
     .from("rerun_reviews")

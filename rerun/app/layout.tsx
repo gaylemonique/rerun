@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next"
 import { Anton, Inter, Space_Mono } from "next/font/google"
 import { OfflineNotice } from "@/components/offline-notice"
+import { OutboxSync } from "@/components/outbox-sync"
 import { ServiceWorkerRegister } from "@/components/service-worker-register"
 import { ThemeProvider } from "@/components/theme-provider"
 import { themeInitScript } from "@/lib/theme"
@@ -54,6 +55,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <ThemeProvider>
           <div className="flex h-full min-h-0 w-full flex-1 flex-col">{children}</div>
           <OfflineNotice />
+          <OutboxSync />
           <ServiceWorkerRegister />
         </ThemeProvider>
       </body>

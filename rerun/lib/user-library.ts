@@ -1,6 +1,13 @@
 import type { Show } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
+import { isDeviceOffline, isNetworkFailure, quietly } from "@/lib/offline/events"
+import {
+  queueShowState,
+  readOutbox,
+  removeShowState,
+  type PendingShowState,
+} from "@/lib/offline/outbox"
 
 type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
 
@@ -47,6 +54,28 @@ const mapRow = (row: RerunUserShowRow): UserShowState => ({
   progress: row.progress ?? undefined,
 })
 
+const mapPending = (row: PendingShowState): UserShowState => ({
+  id: `tmdb-${row.tmdb_id}`,
+  tmdbId: row.tmdb_id,
+  rating: row.rating ?? undefined,
+  liked: row.liked,
+  watched: row.watched,
+  watchlist: row.watchlist,
+  status: (row.status as Show["status"]) ?? undefined,
+  currentSeason: row.current_season ?? undefined,
+  currentEpisode: row.current_episode ?? undefined,
+  progress: row.progress ?? undefined,
+})
+
+/** Changes saved offline replace what the server last told us, until they are sent. */
+const withPendingChanges = (userId: string, states: UserShowState[]) => {
+  const pending = Object.values(readOutbox(userId).showStates)
+  if (pending.length === 0) return states
+
+  const pendingIds = new Set(pending.map((row) => row.tmdb_id))
+  return [...states.filter((s) => !pendingIds.has(s.tmdbId)), ...pending.map(mapPending)]
+}
+
 export const fetchUserShowStates = async (): Promise<UserShowState[]> => {
   const supabase = createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -58,8 +87,8 @@ export const fetchUserShowStates = async (): Promise<UserShowState[]> => {
     .eq("user_id", user.id)
     .order("updated_at", { ascending: false })
 
-  if (error || !data) return []
-  return data.map(mapRow)
+  if (error || !data) return withPendingChanges(user.id, [])
+  return withPendingChanges(user.id, data.map(mapRow))
 }
 
 export const buildMergedUserShowState = (
@@ -185,27 +214,34 @@ export const saveUserShowState = async (
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const { error } = await supabase.from("rerun_user_shows").upsert(
-    {
-      user_id: user.id,
-      tmdb_id: update.tmdbId,
-      rating: update.rating ?? null,
-      liked: update.liked ?? false,
-      watched: update.watched ?? false,
-      watchlist: update.watchlist ?? false,
-      status: update.status ?? null,
-      current_season: update.currentSeason ?? null,
-      current_episode: update.currentEpisode ?? null,
-      progress: update.progress ?? null,
-    },
-    { onConflict: "user_id,tmdb_id" }
+  const row: PendingShowState = {
+    user_id: user.id,
+    tmdb_id: update.tmdbId,
+    rating: update.rating ?? null,
+    liked: update.liked ?? false,
+    watched: update.watched ?? false,
+    watchlist: update.watchlist ?? false,
+    status: update.status ?? null,
+    current_season: update.currentSeason ?? null,
+    current_episode: update.currentEpisode ?? null,
+    progress: update.progress ?? null,
+  }
+
+  const { error } = await quietly(async () =>
+    supabase.from("rerun_user_shows").upsert(row, { onConflict: "user_id,tmdb_id" })
   )
 
   if (error) {
+    // No connection: keep the change and send it when the connection is back.
+    if ((isNetworkFailure(error) || isDeviceOffline()) && queueShowState(user.id, row)) {
+      return fetchUserShowStates()
+    }
     console.error("Failed to save show state:", error.message)
     return null
   }
 
+  // A newer change went through, so an older one waiting in the outbox is out of date.
+  removeShowState(user.id, update.tmdbId)
   return fetchUserShowStates()
 }
 

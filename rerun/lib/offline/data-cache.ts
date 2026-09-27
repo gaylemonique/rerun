@@ -1,5 +1,6 @@
 import type { User } from "@supabase/supabase-js"
 import { emitWriteBlocked, isNetworkFailure } from "./events"
+import { clearOutbox } from "./outbox"
 
 // Copies of the signed-in user's own data, so Rerun can still show it with no connection.
 // The cache is keyed by user id and wiped on sign-out.
@@ -128,6 +129,7 @@ export const recallUser = (): User | null => {
 
 export const clearOfflineData = async () => {
   lastUserSavedAt = 0
+  clearOutbox()
   try {
     localStorage.removeItem(LAST_USER_KEY)
   } catch {
