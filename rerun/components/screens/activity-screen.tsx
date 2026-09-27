@@ -160,18 +160,9 @@ const FollowingFeed = ({
   onViewProfile,
 }: FollowingFeedProps) => (
   <section className="px-4 pt-5 pb-4 lg:px-6">
-    <div className="flex items-center justify-between gap-3">
-      <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-        From people you follow
-      </h2>
-      <button
-        type="button"
-        onClick={onFindPeople}
-        className="pressable rounded-full border border-rule px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep hover:border-rose/30 hover:bg-rose/10"
-      >
-        Find people
-      </button>
-    </div>
+    <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+      From people you follow
+    </h2>
 
     {loading && (
       <div className="mt-4 flex flex-col gap-3">
