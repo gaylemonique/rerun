@@ -894,8 +894,13 @@ export const RerunApp = ({
           </div>
         )}
 
+        {/* A show opened from someone's profile covers the profile; Back returns to it */}
         {viewedProfile && !followList && (
-          <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
+          <div
+            className={`scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6 ${
+              selectedShow ? "hidden" : ""
+            }`}
+          >
             <PublicProfileScreen
               profile={profile}
               viewedProfile={viewedProfile}
@@ -908,7 +913,7 @@ export const RerunApp = ({
           </div>
         )}
 
-        {selectedShow && !showSocialOverlay && (
+        {selectedShow && !settingsOpen && !followList && (
           <div
             key={selectedShow.id}
             className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6 lg:animate-fade-in"
