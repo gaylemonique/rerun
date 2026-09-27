@@ -132,6 +132,7 @@ export const RerunApp = ({
   const [libraryShows, setLibraryShows] = useState<Show[]>([])
   const [discoverLoading, setDiscoverLoading] = useState(true)
   const [libraryLoading, setLibraryLoading] = useState(true)
+  const libraryDetailsRef = useRef(new Map<number, Show>())
   const [discoverError, setDiscoverError] = useState<string | null>(null)
 
   const [userStates, setUserStates] = useState<UserShowState[]>([])
@@ -394,20 +395,36 @@ export const RerunApp = ({
   useEffect(() => {
     let cancelled = false
 
+    // Show details rarely change, so a change to your shows (removing one from the
+    // watchlist, a like, a logged episode) only fetches shows not seen yet.
     const loadLibrary = async () => {
-      setLibraryLoading(true)
+      const details = libraryDetailsRef.current
+      const tmdbIds = userStates.map((s) => s.tmdbId)
+      const build = () =>
+        mergeUserStates(
+          tmdbIds.flatMap((id) => {
+            const show = details.get(id)
+            return show ? [show] : []
+          }),
+          userStates
+        )
+
+      const missing = tmdbIds.filter((id) => !details.has(id))
+      if (missing.length === 0) {
+        setLibraryShows(build())
+        setLibraryLoading(false)
+        return
+      }
+
+      if (details.size === 0) setLibraryLoading(true)
+      else setLibraryShows(build())
+
       try {
-        if (userStates.length === 0) {
-          if (!cancelled) setLibraryShows([])
-          return
-        }
-        const tmdbIds = userStates.map((s) => s.tmdbId)
-        const shows = await fetchLibraryShows(tmdbIds)
-        if (!cancelled) {
-          setLibraryShows(mergeUserStates(shows, userStates))
-        }
+        const shows = await fetchLibraryShows(missing)
+        for (const show of shows) details.set(show.tmdbId, show)
+        if (!cancelled) setLibraryShows(build())
       } catch {
-        if (!cancelled) setLibraryShows([])
+        if (!cancelled) setLibraryShows(build())
       } finally {
         if (!cancelled) setLibraryLoading(false)
       }

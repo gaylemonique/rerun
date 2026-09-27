@@ -264,3 +264,16 @@ export const upsertUserShowState = (
   next[index] = { ...next[index], ...update }
   return next
 }
+
+export const TOP_SHOWS_LIMIT = 4
+
+/** Shows that fill the Top 4 automatically until the member picks their own. */
+export const isTopShowCandidate = (show: Show) => show.liked || (show.rating ?? 0) >= 4
+
+export const getTopShows = (shows: Show[], topShowIds?: number[]): Show[] => {
+  if (!topShowIds) return shows.filter(isTopShowCandidate).slice(0, TOP_SHOWS_LIMIT)
+  return topShowIds.flatMap((id) => {
+    const show = shows.find((s) => s.tmdbId === id)
+    return show ? [show] : []
+  })
+}

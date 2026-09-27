@@ -1,7 +1,7 @@
 "use client"
 
 import { useEffect, useState } from "react"
-import { updateBio, updateFavoriteGenres } from "@/lib/auth"
+import { updateBio, updateFavoriteGenres, updateTopShows } from "@/lib/auth"
 import { formatExactDate } from "@/lib/format-date"
 import { BIO_MAX_LENGTH } from "@/lib/security/validation"
 import type {
@@ -12,8 +12,9 @@ import type {
   UserProfile,
 } from "@/lib/types"
 import { computeUserStats } from "@/lib/user-stats"
-import { isCurrentlyWatching } from "@/lib/user-library"
+import { getTopShows, isCurrentlyWatching } from "@/lib/user-library"
 import { AvatarPicker } from "../avatar-picker"
+import { EditTopShowsSheet } from "../edit-top-shows-sheet"
 import { GenrePicker } from "../genre-picker"
 import { MobileHeader } from "../mobile-header"
 import { ShowPoster } from "../show-poster"
@@ -48,8 +49,9 @@ export const ProfileScreen = ({
   const [genresDraft, setGenresDraft] = useState<Genre[]>(profile.favoriteGenres)
   const [genresError, setGenresError] = useState<string | null>(null)
   const [genresSaving, setGenresSaving] = useState(false)
+  const [topShowsOpen, setTopShowsOpen] = useState(false)
   const stats = computeUserStats(libraryShows, reviews)
-  const topShows = libraryShows.filter((s) => s.liked || (s.rating ?? 0) >= 4).slice(0, 4)
+  const topShows = getTopShows(libraryShows, profile.topShowIds)
   const recentLogs = libraryShows.filter((s) => isCurrentlyWatching(s)).slice(0, 3)
   const allWatchlistShows = libraryShows.filter((s) => s.watchlist || s.status === "plan")
   const watchlistShows = allWatchlistShows.slice(0, 4)
@@ -58,6 +60,13 @@ export const ProfileScreen = ({
     if (editingBio) return
     setBioDraft(profile.bio ?? "")
   }, [profile.bio, editingBio])
+
+  const handleTopShowsChange = async (tmdbIds: number[]) => {
+    const previous = profile
+    onProfileUpdate?.({ ...profile, topShowIds: tmdbIds })
+    const saved = await updateTopShows(tmdbIds)
+    if (!saved) onProfileUpdate?.(previous)
+  }
 
   const handleStartEditBio = () => {
     setBioError(null)
@@ -338,9 +347,21 @@ export const ProfileScreen = ({
       </section>
 
       <section>
-        <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
-          Top 4 Shows
-        </h3>
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Top 4 Shows
+          </h3>
+          {libraryShows.length > 0 && (
+            <button
+              type="button"
+              aria-label="Edit top 4 shows"
+              onClick={() => setTopShowsOpen(true)}
+              className="pressable relative z-10 -mr-1 rounded-full px-2 py-1 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-rose-deep hover:bg-rose/10 hover:text-rose"
+            >
+              Edit
+            </button>
+          )}
+        </div>
         <div className="mt-4 grid grid-cols-4 gap-2.5">
           {topShows.length > 0 ? (
             topShows.map((show, index) => (
@@ -356,11 +377,21 @@ export const ProfileScreen = ({
             ))
           ) : (
             <p className="col-span-4 text-[13px] text-muted">
-              Start logging shows to fill your top 4.
+              {profile.topShowIds
+                ? "Tap Edit to pick your top 4."
+                : "Start logging shows to fill your top 4."}
             </p>
           )}
         </div>
       </section>
+
+      <EditTopShowsSheet
+        open={topShowsOpen}
+        onClose={() => setTopShowsOpen(false)}
+        topShows={topShows}
+        libraryShows={libraryShows}
+        onChange={handleTopShowsChange}
+      />
 
       <section>
         <div className="flex items-center justify-between gap-3">

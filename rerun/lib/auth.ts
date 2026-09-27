@@ -48,6 +48,7 @@ const mapProfileRow = (row: RerunProfileRow, email: string): UserProfile => ({
   avatarUrl: row.avatar_url ?? undefined,
   isPrivate: row.is_private ?? false,
   followsPrivate: row.follows_private ?? false,
+  topShowIds: row.top_shows ?? undefined,
 })
 
 const getUsernameFromUser = (user: {
@@ -537,6 +538,19 @@ export const updateFavoriteGenres = async (
   }
 
   return { ok: true, favoriteGenres: unique }
+}
+
+export const updateTopShows = async (tmdbIds: number[]): Promise<boolean> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return false
+
+  const { error } = await supabase
+    .from("rerun_profiles")
+    .update({ top_shows: tmdbIds.slice(0, 4) })
+    .eq("id", user.id)
+
+  return !error
 }
 
 export const updatePrivacySettings = async (settings: {

@@ -13,7 +13,7 @@ import {
 } from "@/lib/social"
 import { fetchLibraryShows } from "@/lib/tmdb/hooks"
 import type { FollowCounts, PublicProfile, Show, UserProfile } from "@/lib/types"
-import { isCurrentlyWatching } from "@/lib/user-library"
+import { getTopShows, isCurrentlyWatching } from "@/lib/user-library"
 import { computeUserStats } from "@/lib/user-stats"
 import { MobileHeader } from "../mobile-header"
 import { ShowPoster } from "../show-poster"
@@ -78,7 +78,7 @@ export const PublicProfileScreen = ({
   )
   const followsVisible = canViewFollowList(viewedProfile, profile.id)
   const stats = computeUserStats(shows)
-  const topShows = shows.filter((s) => s.liked || (s.rating ?? 0) >= 4).slice(0, 4)
+  const topShows = getTopShows(shows, viewedProfile.topShowIds)
   const watchingShows = shows.filter((s) => isCurrentlyWatching(s)).slice(0, 3)
 
   const handleToggleFollow = useCallback(async () => {

@@ -8,7 +8,7 @@ type RerunProfileRow = Database["public"]["Tables"]["rerun_profiles"]["Row"]
 type RerunUserShowRow = Database["public"]["Tables"]["rerun_user_shows"]["Row"]
 
 const PUBLIC_PROFILE_COLUMNS =
-  "id, username, display_name, bio, favorite_genres, avatar_url, is_private, follows_private, created_at, updated_at"
+  "id, username, display_name, bio, favorite_genres, avatar_url, is_private, follows_private, top_shows, created_at, updated_at"
 
 const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   id: row.id,
@@ -21,6 +21,7 @@ const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   avatarUrl: row.avatar_url ?? undefined,
   isPrivate: row.is_private ?? false,
   followsPrivate: row.follows_private ?? false,
+  topShowIds: row.top_shows ?? undefined,
 })
 
 export const canViewProfileContent = (

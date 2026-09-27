@@ -129,6 +129,8 @@ export type PublicProfile = {
   avatarUrl?: string
   isPrivate: boolean
   followsPrivate: boolean
+  /** TMDB ids picked for the Top 4, in order; undefined until the member picks. */
+  topShowIds?: number[]
 }
 
 export type FollowCounts = {
@@ -159,6 +161,8 @@ export type UserProfile = {
   avatarUrl?: string
   isPrivate: boolean
   followsPrivate: boolean
+  /** TMDB ids picked for the Top 4, in order; undefined until the member picks. */
+  topShowIds?: number[]
 }
 
 export type OnboardingStep = "welcome" | "auth" | "profile-setup"
