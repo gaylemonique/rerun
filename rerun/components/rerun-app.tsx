@@ -228,6 +228,19 @@ export const RerunApp = ({
     loadStates()
   }, [profile.id])
 
+  // Other people follow and unfollow while the app is open, so recount when the
+  // profile comes into view or the app returns to the foreground.
+  useEffect(() => {
+    if (activeTab !== "profile" || viewedProfile || followList) return
+    fetchFollowCounts(profile.id).then(setFollowCounts)
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") refreshFollowCounts()
+    }
+    document.addEventListener("visibilitychange", handleVisibility)
+    return () => document.removeEventListener("visibilitychange", handleVisibility)
+  }, [activeTab, viewedProfile, followList, profile.id, refreshFollowCounts])
+
   useEffect(() => {
     const refreshAfterSync = async () => {
       const [states, userReviews] = await Promise.all([fetchUserShowStates(), fetchUserReviews()])
@@ -615,22 +628,22 @@ export const RerunApp = ({
         return
       }
 
-      saveReview({ tmdbId: show.tmdbId, rating, text: "" }).then((saved) => {
+      // Keep any written review; only the rating changes here.
+      const text = getShowReview(reviews, show.tmdbId)?.text ?? ""
+      saveReview({ tmdbId: show.tmdbId, rating, text }).then((saved) => {
         if (!saved) return
         setReviews((prev) => {
-          const existing = getShowReview(prev, show.tmdbId)
-          const text = existing?.text ?? ""
           const without = prev.filter(
             (r) => !(r.tmdbId === show.tmdbId && r.season == null && r.episode == null)
           )
           return [
-            { ...saved, text, showId: show.id, showTitle: show.title, theme: show.theme },
+            { ...saved, showId: show.id, showTitle: show.title, theme: show.theme },
             ...without,
           ]
         })
       })
     },
-    [persistShowUpdate]
+    [reviews, persistShowUpdate]
   )
 
   const handleOpenShowReview = useCallback((show: Show) => {
@@ -941,6 +954,7 @@ export const RerunApp = ({
         <FindPeopleScreen
           profile={profile}
           onViewProfile={handleViewProfile}
+          onFollowChange={handleFollowChange}
         />
       )}
       {activeTab === "profile" && (

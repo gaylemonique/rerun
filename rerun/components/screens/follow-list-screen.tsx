@@ -39,6 +39,11 @@ export const FollowListScreen = ({
   const [searchResults, setSearchResults] = useState<UserSearchResult[]>([])
   const [searching, setSearching] = useState(false)
   const debouncedQuery = useDebouncedValue(searchQuery)
+  const isOwnFollowingList = userId === profile.id && type === "following"
+  // People you unfollow here keep their row (so you can undo) but stop counting.
+  const listCount = isOwnFollowingList
+    ? users.filter((user) => user.isFollowing).length
+    : users.length
 
   useEffect(() => {
     const load = async () => {
@@ -82,11 +87,16 @@ export const FollowListScreen = ({
           item.id === user.id ? { ...item, isFollowing: !item.isFollowing } : item
         )
 
-      setUsers(toggle)
+      setUsers((list) => {
+        // Someone followed from search belongs in your own Following list right away.
+        const joinsList =
+          isOwnFollowingList && !user.isFollowing && !list.some((item) => item.id === user.id)
+        return joinsList ? [{ ...user, isFollowing: true }, ...list] : toggle(list)
+      })
       setSearchResults(toggle)
       onFollowChange?.()
     },
-    [onFollowChange, profile.id]
+    [isOwnFollowingList, onFollowChange, profile.id]
   )
 
   const handleToggleSearch = () => {
@@ -118,7 +128,7 @@ export const FollowListScreen = ({
               ? "Search people"
               : loading
                 ? "Loading..."
-                : `${users.length} ${users.length === 1 ? "person" : "people"}`
+                : `${listCount} ${listCount === 1 ? "person" : "people"}`
         }
         showBack
         onBack={onBack}

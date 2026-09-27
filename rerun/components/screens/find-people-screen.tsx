@@ -16,6 +16,7 @@ type FindPeopleScreenProps = {
   profile: UserProfile
   onViewProfile: (profile: PublicProfile) => void
   onBack?: () => void
+  onFollowChange?: () => void
   initialQuery?: string
 }
 
@@ -23,6 +24,7 @@ export const FindPeopleScreen = ({
   profile,
   onViewProfile,
   onBack,
+  onFollowChange,
   initialQuery = "",
 }: FindPeopleScreenProps) => {
   const [searchQuery, setSearchQuery] = useState(initialQuery)
@@ -74,8 +76,9 @@ export const FindPeopleScreen = ({
 
       setResults(toggle)
       setFollowers(toggle)
+      onFollowChange?.()
     },
-    []
+    [onFollowChange]
   )
 
   const displayUsers = debouncedQuery.trim() ? results : followers

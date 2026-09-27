@@ -8,7 +8,7 @@ import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
 import { fetchShowCommunityReviews, fetchShowCommunityStats, setReviewLike } from "@/lib/community"
 import type { CommunityReview, CommunityShowStats, PublicProfile, Review, Show } from "@/lib/types"
 import { isCurrentlyWatching } from "@/lib/user-library"
-import { formatReviewDate, getEpisodeReview, getReviewLabel } from "@/lib/user-reviews"
+import { formatReviewDate, getEpisodeReview, getReviewLabel, getShowReview } from "@/lib/user-reviews"
 import { StarRating, getPosterClass } from "../ui"
 import { EpisodeStill } from "../episode-still"
 import { FilterPills } from "../filter-pills"
@@ -362,6 +362,7 @@ export const ShowDetailScreen = ({
   const canUndo = (initialShow.currentEpisode ?? 0) > 0
 
   const showReviews = reviews.filter((r) => r.tmdbId === initialShow.tmdbId)
+  const hasShowReview = Boolean(getShowReview(reviews, initialShow.tmdbId))
 
   return (
     <div className="flex flex-col pb-8 lg:max-w-3xl">
@@ -626,11 +627,11 @@ export const ShowDetailScreen = ({
           </h3>
           <button
             type="button"
-            aria-label="Write a review for this show"
+            aria-label={hasShowReview ? "Edit your review of this show" : "Write a review for this show"}
             onClick={onWriteReview}
             className="pressable rounded-full bg-ink px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-bg hover:bg-ink/90"
           >
-            Write review
+            {hasShowReview ? "Edit review" : "Write review"}
           </button>
         </div>
 
@@ -649,12 +650,28 @@ export const ShowDetailScreen = ({
                   <div className="flex h-7 w-7 items-center justify-center rounded-full bg-panel font-[family-name:var(--font-space-mono)] text-[10px] font-bold text-rose-deep">
                     {userInitials}
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="text-sm font-medium text-ink">You</p>
                     <p className="font-[family-name:var(--font-space-mono)] text-[9px] uppercase tracking-wider text-muted">
                       {getReviewLabel(review)} · {formatReviewDate(review.date)}
                     </p>
                   </div>
+                  <button
+                    type="button"
+                    aria-label={`Edit or delete your ${
+                      review.season != null && review.episode != null
+                        ? `S${review.season}E${review.episode} review`
+                        : "review"
+                    }`}
+                    onClick={() =>
+                      review.season != null && review.episode != null
+                        ? onWriteEpisodeReview(review.season, review.episode)
+                        : onWriteReview()
+                    }
+                    className="pressable shrink-0 rounded-full border border-rule px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted hover:border-rose/30 hover:text-rose-deep"
+                  >
+                    Edit
+                  </button>
                 </div>
                 <div className="mt-2">
                   <StarRating rating={review.rating} />
