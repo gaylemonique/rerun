@@ -1,3 +1,4 @@
+import { apiFetch } from "@/lib/api/base"
 import { discoverFilterOptions } from "@/lib/constants"
 import type { CommunityReview, CommunityShowStats, Genre, RankedShow, Show } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
@@ -90,7 +91,7 @@ export const pickRecommendationSeeds = (libraryShows: Show[]): Show[] =>
     .slice(0, MAX_RATED_SEEDS)
 
 const fetchShowList = async (url: string): Promise<Show[]> => {
-  const res = await fetch(url)
+  const res = await apiFetch(url)
   if (!res.ok) return []
   const data = await res.json()
   return data.shows ?? []

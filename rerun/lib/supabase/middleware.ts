@@ -10,6 +10,20 @@ const SECURITY_HEADERS: Record<string, string> = {
   "X-DNS-Prefetch-Control": "off",
 }
 
+// Origins of the Android app when it ships its own screens (Capacitor's local address).
+const APP_ORIGINS = new Set(["https://localhost", "capacitor://localhost"])
+
+const applyCors = (response: NextResponse, origin: string | null) => {
+  if (origin && APP_ORIGINS.has(origin)) {
+    response.headers.set("Access-Control-Allow-Origin", origin)
+    response.headers.set("Access-Control-Allow-Methods", "GET, OPTIONS")
+    response.headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type")
+    response.headers.set("Access-Control-Max-Age", "86400")
+    response.headers.append("Vary", "Origin")
+  }
+  return response
+}
+
 const applySecurityHeaders = (response: NextResponse) => {
   for (const [key, value] of Object.entries(SECURITY_HEADERS)) {
     response.headers.set(key, value)
@@ -19,8 +33,14 @@ const applySecurityHeaders = (response: NextResponse) => {
 
 export const updateSession = async (request: NextRequest) => {
   const pathname = request.nextUrl.pathname
+  const isApi = pathname.startsWith("/api/")
+  const origin = isApi ? request.headers.get("origin") : null
 
-  if (pathname.startsWith("/api/")) {
+  if (isApi && request.method === "OPTIONS") {
+    return applySecurityHeaders(applyCors(new NextResponse(null, { status: 204 }), origin))
+  }
+
+  if (isApi) {
     const ip = getClientIp(request)
     const rateLimit = checkRateLimit(`api:${ip}`, 120, 60_000)
 
@@ -30,7 +50,7 @@ export const updateSession = async (request: NextRequest) => {
         { status: 429 }
       )
       response.headers.set("Retry-After", String(rateLimit.retryAfterSeconds))
-      return applySecurityHeaders(response)
+      return applySecurityHeaders(applyCors(response, origin))
     }
   }
 
@@ -57,5 +77,5 @@ export const updateSession = async (request: NextRequest) => {
 
   await supabase.auth.getUser()
 
-  return applySecurityHeaders(supabaseResponse)
+  return applySecurityHeaders(applyCors(supabaseResponse, origin))
 }

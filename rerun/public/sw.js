@@ -1,7 +1,7 @@
 // Rerun service worker: keeps the app shell, static files, show data and posters so the
 // app can open with no connection. User data is not stored here; the app keeps its own
 // per-user copy and wipes it on sign-out.
-const VERSION = "v1"
+const VERSION = "v2"
 const SHELL = `rerun-sw-shell-${VERSION}`
 const STATIC = `rerun-sw-static-${VERSION}`
 const API = `rerun-sw-api-${VERSION}`
@@ -134,13 +134,17 @@ self.addEventListener("fetch", (event) => {
     return
   }
 
+  // The shows API can live on another origin when the app carries its own screens.
+  if (url.pathname.startsWith("/api/tmdb/")) {
+    event.respondWith(networkFirst(API, request, API_LIMIT))
+    return
+  }
+
   if (sameOrigin) {
     if (url.pathname.startsWith("/_next/static/")) {
       event.respondWith(cacheFirst(STATIC, request))
     } else if (url.pathname.startsWith("/_next/image")) {
       event.respondWith(cacheFirst(IMAGES, request, IMAGE_LIMIT))
-    } else if (url.pathname.startsWith("/api/tmdb/")) {
-      event.respondWith(networkFirst(API, request, API_LIMIT))
     } else if (/\.(png|svg|ico|webp)$/.test(url.pathname)) {
       event.respondWith(cacheFirst(STATIC, request))
     }

@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
+    "build:native": "node scripts/build-native.mjs",
     "clear-accounts": "node --env-file=.env.local scripts/clear-accounts.mjs"
   },
   "dependencies": {

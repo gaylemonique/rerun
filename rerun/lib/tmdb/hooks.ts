@@ -3,33 +3,34 @@
 import { useEffect, useState } from "react"
 import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import type { Show } from "@/lib/types"
+import { apiFetch } from "@/lib/api/base"
 
 export const fetchDiscoverShows = async (
   filter: string,
   query: string
 ): Promise<Show[]> => {
   if (query.trim()) {
-    const res = await fetch(`/api/tmdb/search?q=${encodeURIComponent(query.trim())}`)
+    const res = await apiFetch(`/api/tmdb/search?q=${encodeURIComponent(query.trim())}`)
     if (!res.ok) throw new Error("Search failed")
     const data = await res.json()
     return data.shows ?? []
   }
 
   if (filter !== "All") {
-    const res = await fetch(`/api/tmdb/discover?filter=${encodeURIComponent(filter)}`)
+    const res = await apiFetch(`/api/tmdb/discover?filter=${encodeURIComponent(filter)}`)
     if (!res.ok) throw new Error("Discover failed")
     const data = await res.json()
     return data.shows ?? []
   }
 
-  const res = await fetch("/api/tmdb/trending")
+  const res = await apiFetch("/api/tmdb/trending")
   if (!res.ok) throw new Error("Trending failed")
   const data = await res.json()
   return data.shows ?? []
 }
 
 export const fetchShowDetail = async (tmdbId: number): Promise<Show> => {
-  const res = await fetch(`/api/tmdb/show/${tmdbId}`)
+  const res = await apiFetch(`/api/tmdb/show/${tmdbId}`)
   if (!res.ok) throw new Error("Show fetch failed")
   const data = await res.json()
   return data.show
@@ -39,7 +40,7 @@ export const fetchShowEpisodes = async (
   tmdbId: number,
   seasonNumber: number
 ): Promise<EpisodeDisplay[]> => {
-  const res = await fetch(`/api/tmdb/show/${tmdbId}/season/${seasonNumber}`)
+  const res = await apiFetch(`/api/tmdb/show/${tmdbId}/season/${seasonNumber}`)
   if (!res.ok) throw new Error("Episodes fetch failed")
   const data = await res.json()
   return data.episodes ?? []
