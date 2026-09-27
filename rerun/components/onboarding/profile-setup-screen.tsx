@@ -50,9 +50,13 @@ export const ProfileSetupScreen = ({ onComplete }: ProfileSetupScreenProps) => {
       const { data: { user } } = await supabase.auth.getUser()
       const meta = user?.user_metadata ?? {}
 
-      if (claimedUsername) {
+      // Google signups get a username generated for them; only lock one the user chose.
+      if (claimedUsername && typeof meta.username === "string" && meta.username) {
         setUsername(claimedUsername)
         setUsernameLocked(true)
+      } else if (claimedUsername) {
+        setUsername(claimedUsername)
+        setUsernameLocked(false)
       } else {
         setUsername(suggestUsernameFromAuthEmail(user?.email))
         setUsernameLocked(false)

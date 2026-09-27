@@ -19,7 +19,7 @@ export const fetchShowCommunityReviews = async (tmdbId: number): Promise<Communi
     id: row.id,
     userId: row.user_id,
     username: row.username,
-    displayName: row.display_name,
+    displayName: row.display_name || row.username,
     avatarUrl: row.avatar_url ?? undefined,
     rating: Number(row.rating),
     text: row.text,

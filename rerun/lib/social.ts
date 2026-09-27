@@ -13,7 +13,8 @@ const PUBLIC_PROFILE_COLUMNS =
 const mapPublicProfile = (row: RerunProfileRow): PublicProfile => ({
   id: row.id,
   username: row.username ?? "",
-  displayName: row.display_name ?? "",
+  // Accounts that haven't finished onboarding have no display name yet.
+  displayName: row.display_name || row.username || "",
   bio: row.bio ?? undefined,
   favoriteGenres: (row.favorite_genres ?? []) as Genre[],
   createdAt: row.created_at,
@@ -97,7 +98,7 @@ export const fetchPublicProfile = async (userId: string): Promise<PublicProfile 
     .eq("id", userId)
     .maybeSingle()
 
-  if (error || !data?.username || !data.display_name) return null
+  if (error || !data?.username) return null
   return mapPublicProfile(data)
 }
 
@@ -117,7 +118,6 @@ export const searchUsers = async (
     .neq("id", currentUserId)
     .or(`username.ilike.${pattern},display_name.ilike.${pattern}`)
     .not("username", "is", null)
-    .not("display_name", "is", null)
     .order("username")
     .limit(20)
 
@@ -131,7 +131,7 @@ export const searchUsers = async (
   const followingIds = new Set((followingRows ?? []).map((row) => row.following_id))
 
   return profiles
-    .filter((row) => row.username && row.display_name)
+    .filter((row) => row.username)
     .map((row) => ({
       ...mapPublicProfile(row),
       isFollowing: followingIds.has(row.id),
@@ -236,7 +236,7 @@ export const fetchFollowingActivity = async (
 
   const profilesById = new Map(
     (profileRows ?? [])
-      .filter((row) => row.username && row.display_name)
+      .filter((row) => row.username)
       .map((row) => [row.id, mapPublicProfile(row)])
   )
 
@@ -333,7 +333,7 @@ export const fetchFollowList = async (
 
   const profileById = new Map(
     profiles
-      .filter((row) => row.username && row.display_name)
+      .filter((row) => row.username)
       .map((row) => [row.id, mapPublicProfile(row)])
   )
 

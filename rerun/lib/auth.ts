@@ -603,8 +603,8 @@ export const completeProfileSetup = async (data: {
     .maybeSingle()
 
   const username =
-    existing?.username ??
     (data.username ? normalizeUsername(data.username) : null) ??
+    existing?.username ??
     getUsernameFromUser(user)
 
   if (!username) {
