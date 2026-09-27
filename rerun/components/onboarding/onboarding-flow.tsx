@@ -14,6 +14,7 @@ import {
   type AppRouteState,
   type OnboardingRouteState,
 } from "@/lib/app-route"
+import { markAppReady } from "@/lib/app-ready"
 import type { AuthMode, OnboardingStep, UserProfile } from "@/lib/types"
 import { RerunApp } from "../rerun-app"
 import { AppShell } from "../app-shell"
@@ -56,13 +57,12 @@ export const OnboardingFlow = ({
     init()
   }, [initialOnboardingRoute.step])
 
-  // The Android app keeps its logo splash up until this is set, so people go straight from
-  // the logo to their first screen.
-  useEffect(() => {
-    if (ready) document.documentElement.dataset.appReady = "true"
-  }, [ready])
-
   const isAuthenticated = isProfileComplete(profile)
+
+  // Signed-in people get the home screen, which marks itself ready once its content has loaded.
+  useEffect(() => {
+    if (ready && !isAuthenticated) markAppReady()
+  }, [ready, isAuthenticated])
 
   useEffect(() => {
     if (!ready || isAuthenticated) return

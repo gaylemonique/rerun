@@ -16,6 +16,7 @@ import {
   useDebouncedValue,
 } from "@/lib/tmdb/hooks"
 import { OUTBOX_SYNCED_EVENT } from "@/lib/offline/events"
+import { markAppReady } from "@/lib/app-ready"
 import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
@@ -434,6 +435,21 @@ export const RerunApp = ({
     // Only re-run when top ratings or favourite genres change, not on every log
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seedKey])
+
+  // Hold the Android logo splash until the opening tab has its content. One load can start the
+  // next (saved shows -> library -> next-watch picks), so wait for the flags to stay settled.
+  const openingTabLoaded =
+    routeRestored &&
+    statesLoaded &&
+    !libraryLoading &&
+    (initialRoute.tab !== "discover" ||
+      (!discoverLoading && !rankingsLoading && !nextWatchLoading))
+
+  useEffect(() => {
+    if (!openingTabLoaded) return
+    const timer = setTimeout(markAppReady, 150)
+    return () => clearTimeout(timer)
+  }, [openingTabLoaded])
 
   // Watchlist-only shows stay so the rail's ✓ reflects taps; anything already
   // started, finished, liked or rated is dropped.
