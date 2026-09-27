@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "789786024653",
+    "project_id": "rerun-e57fc",
+    "storage_bucket": "rerun-e57fc.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:789786024653:android:aa89bc88ff93322dc2a784",
+        "android_client_info": {
+          "package_name": "com.gaylemonique.rerun"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBvmWqTw9Pp0f1ykhU2H0Nwb0hDBMSWeNw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
