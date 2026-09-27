@@ -154,6 +154,12 @@ max_indexes = 5
 
 [auth]
 enabled = true
+# These values are for the local Supabase only. Do not run `supabase config push` against the live
+# project: it would set its Site URL to localhost and Google sign-in would send people there.
+# The live project (Dashboard > Auth > URL Configuration) uses:
+#   Site URL:      https://rerun-diary.vercel.app
+#   Redirect URLs: https://rerun-diary.vercel.app/**
+#                  com.gaylemonique.rerun://auth/callback
 # The base URL of your website. Used as an allow-list for redirects and for constructing URLs used
 # in emails.
 site_url = "http://localhost:3000"
