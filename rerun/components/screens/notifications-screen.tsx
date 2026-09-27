@@ -38,7 +38,21 @@ const NotificationRow = ({
           read ? "" : "bg-card/50"
         }`}
       >
-        {actor ? (
+        {notification.type === "app_update" ? (
+          <span
+            aria-hidden="true"
+            className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-panel"
+          >
+            <span className="grid grid-cols-3 gap-[2px]">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <span
+                  key={index}
+                  className={`h-[5px] w-[5px] rounded-[1px] ${index === 4 ? "bg-rose" : "bg-olive"}`}
+                />
+              ))}
+            </span>
+          </span>
+        ) : actor ? (
           <UserAvatar profile={actor as PublicProfile} size="sm" />
         ) : show ? (
           <ShowPoster show={show} size="sm" className="h-[54px] w-9" rounded="rounded" />
@@ -50,6 +64,9 @@ const NotificationRow = ({
             {!read && <span className="sr-only">Unread: </span>}
             {text}
           </span>
+          {notification.body && (
+            <span className="mt-0.5 block text-[12px] leading-snug text-muted">{notification.body}</span>
+          )}
           <span className="mt-0.5 block font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted">
             {formatReviewDate(notification.createdAt)}
           </span>

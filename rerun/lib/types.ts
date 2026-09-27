@@ -159,7 +159,7 @@ export type OnboardingStep = "welcome" | "auth" | "profile-setup"
 
 export type AuthMode = "login" | "signup"
 
-export type NotificationType = "new_follower" | "review_like" | "new_episode"
+export type NotificationType = "new_follower" | "review_like" | "new_episode" | "app_update"
 
 export type AppNotification = {
   id: string
@@ -174,10 +174,15 @@ export type AppNotification = {
   episodeCount: number
   showTitle?: string
   show?: Show
+  /** App update announcements carry their own wording and an optional link */
+  title?: string
+  body?: string
+  linkUrl?: string
 }
 
 export type NotificationSettings = {
   newEpisodes: boolean
   newFollowers: boolean
   reviewLikes: boolean
+  appUpdates: boolean
 }

@@ -154,7 +154,7 @@ export type Database = {
         Row: {
           id: string
           user_id: string
-          type: "new_follower" | "review_like" | "new_episode"
+          type: "new_follower" | "review_like" | "new_episode" | "app_update"
           dedupe_key: string
           actor_id: string | null
           review_id: string | null
@@ -163,6 +163,9 @@ export type Database = {
           episode: number | null
           episode_count: number
           show_title: string | null
+          title: string | null
+          body: string | null
+          link_url: string | null
           created_at: string
           read_at: string | null
           pushed_at: string | null
@@ -170,7 +173,7 @@ export type Database = {
         Insert: {
           id?: string
           user_id: string
-          type: "new_follower" | "review_like" | "new_episode"
+          type: "new_follower" | "review_like" | "new_episode" | "app_update"
           dedupe_key: string
           actor_id?: string | null
           review_id?: string | null
@@ -179,6 +182,9 @@ export type Database = {
           episode?: number | null
           episode_count?: number
           show_title?: string | null
+          title?: string | null
+          body?: string | null
+          link_url?: string | null
           created_at?: string
           read_at?: string | null
           pushed_at?: string | null
@@ -196,6 +202,7 @@ export type Database = {
           new_episodes: boolean
           new_followers: boolean
           review_likes: boolean
+          app_updates: boolean
           updated_at: string
         }
         Insert: {
@@ -203,12 +210,14 @@ export type Database = {
           new_episodes?: boolean
           new_followers?: boolean
           review_likes?: boolean
+          app_updates?: boolean
           updated_at?: string
         }
         Update: {
           new_episodes?: boolean
           new_followers?: boolean
           review_likes?: boolean
+          app_updates?: boolean
           updated_at?: string
         }
         Relationships: []

@@ -5,6 +5,7 @@ export const DEFAULT_NOTIFICATION_SETTINGS: NotificationSettings = {
   newEpisodes: true,
   newFollowers: true,
   reviewLikes: true,
+  appUpdates: true,
 }
 
 export const fetchNotifications = async (
@@ -14,7 +15,7 @@ export const fetchNotifications = async (
 
   const { data: rows, error } = await supabase
     .from("rerun_notifications")
-    .select("id, type, actor_id, tmdb_id, season, episode, episode_count, show_title, created_at, read_at")
+    .select("id, type, actor_id, tmdb_id, season, episode, episode_count, show_title, title, body, link_url, created_at, read_at")
     .order("created_at", { ascending: false })
     .limit(50)
 
@@ -39,7 +40,8 @@ export const fetchNotifications = async (
   return rows.flatMap((row): AppNotification[] => {
     const actorRow = row.actor_id ? profileById.get(row.actor_id) : undefined
     // Someone whose profile can't be shown (no username) is skipped.
-    if (row.type !== "new_episode" && !actorRow?.username) return []
+    const needsActor = row.type === "new_follower" || row.type === "review_like"
+    if (needsActor && !actorRow?.username) return []
 
     const show = row.tmdb_id ? showByTmdbId.get(row.tmdb_id) : undefined
 
@@ -64,6 +66,9 @@ export const fetchNotifications = async (
         episodeCount: row.episode_count,
         showTitle: show?.title ?? row.show_title ?? undefined,
         show,
+        title: row.title ?? undefined,
+        body: row.body ?? undefined,
+        linkUrl: row.link_url ?? undefined,
       },
     ]
   })
@@ -89,7 +94,7 @@ export const fetchNotificationSettings = async (userId: string): Promise<Notific
   const supabase = createClient()
   const { data } = await supabase
     .from("rerun_notification_settings")
-    .select("new_episodes, new_followers, review_likes")
+    .select("new_episodes, new_followers, review_likes, app_updates")
     .eq("user_id", userId)
     .maybeSingle()
 
@@ -99,6 +104,7 @@ export const fetchNotificationSettings = async (userId: string): Promise<Notific
     newEpisodes: data.new_episodes,
     newFollowers: data.new_followers,
     reviewLikes: data.review_likes,
+    appUpdates: data.app_updates,
   }
 }
 
@@ -112,6 +118,7 @@ export const saveNotificationSettings = async (
     new_episodes: settings.newEpisodes,
     new_followers: settings.newFollowers,
     review_likes: settings.reviewLikes,
+    app_updates: settings.appUpdates,
   })
   return !error
 }

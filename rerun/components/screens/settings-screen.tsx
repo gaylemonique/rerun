@@ -265,6 +265,14 @@ export const SettingsScreen = ({
               disabled={!notificationSettingsLoaded}
               onChange={(checked) => handleNotificationChange("reviewLikes", checked)}
             />
+            <PrivacyToggle
+              id="settings-notify-updates"
+              label="App updates"
+              description="When a new version of Rerun has big changes"
+              checked={notificationSettings.appUpdates}
+              disabled={!notificationSettingsLoaded}
+              onChange={(checked) => handleNotificationChange("appUpdates", checked)}
+            />
           </div>
 
           {notificationError && (

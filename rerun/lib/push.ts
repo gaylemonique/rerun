@@ -21,6 +21,7 @@ export type PushTapData = {
   type?: string
   tmdbId?: string
   actorId?: string
+  linkUrl?: string
 }
 
 type PushHandlers = {

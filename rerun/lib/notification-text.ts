@@ -2,7 +2,7 @@ import type { AppNotification } from "@/lib/types"
 
 /** The line shown in the list and, on the server, in the phone alert. */
 export const describeNotification = (
-  notification: Pick<AppNotification, "type" | "season" | "episode" | "episodeCount" | "showTitle"> & {
+  notification: Pick<AppNotification, "type" | "season" | "episode" | "episodeCount" | "showTitle" | "title"> & {
     actorName?: string
   }
 ): string => {
@@ -19,6 +19,8 @@ export const describeNotification = (
           : `review of ${showTitle}`
       return `${actorName} liked your ${what}`
     }
+    case "app_update":
+      return notification.title ?? "Rerun has been updated"
     case "new_episode": {
       const { season, episode, episodeCount } = notification
       if (episodeCount > 1) return `${episodeCount} new episodes of ${showTitle} are out`

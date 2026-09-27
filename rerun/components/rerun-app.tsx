@@ -18,6 +18,7 @@ import {
 import { OUTBOX_SYNCED_EVENT } from "@/lib/offline/events"
 import { markAppReady } from "@/lib/app-ready"
 import { fetchUnreadNotificationCount } from "@/lib/notifications"
+import { openExternalLink } from "@/lib/open-link"
 import { startPush, stopPush, type PushTapData } from "@/lib/push"
 import type { AppNotification, FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
@@ -831,7 +832,9 @@ export const RerunApp = ({
   }
 
   const handleOpenNotification = (notification: AppNotification) => {
-    if (notification.type === "new_follower" && notification.actor) {
+    if (notification.type === "app_update") {
+      if (notification.linkUrl) openExternalLink(notification.linkUrl)
+    } else if (notification.type === "new_follower" && notification.actor) {
       handleViewProfile(notification.actor.id)
     } else if (notification.tmdbId) {
       openShowById(notification.tmdbId, notification.show)
@@ -841,7 +844,10 @@ export const RerunApp = ({
   const handlePushTap = (data: PushTapData) => {
     refreshUnreadNotifications()
     const tmdbId = Number(data.tmdbId)
-    if (data.type === "new_follower" && data.actorId) {
+    if (data.type === "app_update") {
+      if (data.linkUrl) openExternalLink(data.linkUrl)
+      else handleOpenNotifications()
+    } else if (data.type === "new_follower" && data.actorId) {
       handleViewProfile(data.actorId)
     } else if (Number.isInteger(tmdbId) && tmdbId > 0) {
       openShowById(tmdbId)

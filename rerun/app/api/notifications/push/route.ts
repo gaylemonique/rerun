@@ -15,6 +15,7 @@ const TITLES = {
   new_follower: "New follower",
   review_like: "Your review got a like",
   new_episode: "New episode",
+  app_update: "Rerun update",
 } as const
 
 export const POST = async (request: NextRequest) => {
@@ -82,13 +83,22 @@ export const POST = async (request: NextRequest) => {
   }
   if (notification.tmdb_id) data.tmdbId = String(notification.tmdb_id)
   if (notification.actor_id) data.actorId = notification.actor_id
+  if (notification.link_url) data.linkUrl = notification.link_url
+
+  const isUpdate = notification.type === "app_update"
+  const title = isUpdate
+    ? notification.title ?? TITLES.app_update
+    : notification.type === "new_episode" && showTitle
+      ? showTitle
+      : TITLES[notification.type]
+  const pushBody = isUpdate ? notification.body ?? text : text
 
   const results = await Promise.all(
     tokens.map(async ({ token }) => ({
       token,
       result: await sendPush(account, token, {
-        title: notification.type === "new_episode" && showTitle ? showTitle : TITLES[notification.type],
-        body: text,
+        title,
+        body: pushBody,
         data,
         channelId: "rerun_alerts",
       }).catch(() => "failed" as const),
