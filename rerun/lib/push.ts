@@ -1,4 +1,5 @@
 import type { PluginListenerHandle } from "@capacitor/core"
+import type { PushNotificationsPlugin } from "@capacitor/push-notifications"
 import { createClient } from "@/lib/supabase/client"
 
 // Phone alerts in the Android app. On the website, and in Android builds made before
@@ -26,14 +27,17 @@ type PushHandlers = {
 let handlers: PushHandlers = {}
 let listeners: Promise<PluginListenerHandle[]> | null = null
 
-const loadPush = async () => {
+// Capacitor plugin objects answer to any property name, including `then`, so an async
+// function can't return one directly: awaiting it would treat the plugin as a promise.
+// It is wrapped in a plain object instead.
+const loadPush = async (): Promise<{ push: PushNotificationsPlugin } | null> => {
   try {
     const { Capacitor } = await import("@capacitor/core")
     if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("PushNotifications")) {
       return null
     }
     const { PushNotifications } = await import("@capacitor/push-notifications")
-    return PushNotifications
+    return { push: PushNotifications }
   } catch {
     return null
   }
@@ -56,7 +60,7 @@ const writeToken = (token: string | null) => {
   }
 }
 
-const addListeners = (push: NonNullable<Awaited<ReturnType<typeof loadPush>>>) => {
+const addListeners = (push: PushNotificationsPlugin) => {
   listeners ??= Promise.all([
     push.addListener("registration", async ({ value }) => {
       const { error } = await createClient().rpc("rerun_register_push_token", {
@@ -74,13 +78,17 @@ const addListeners = (push: NonNullable<Awaited<ReturnType<typeof loadPush>>>) =
 }
 
 export const getPushStatus = async (): Promise<PushStatus> => {
-  const push = await loadPush()
-  if (!push) return "unavailable"
+  const plugin = await loadPush()
+  if (!plugin) return "unavailable"
 
-  const { receive } = await push.checkPermissions()
-  if (receive === "granted") return "granted"
-  if (receive === "denied") return "denied"
-  return "prompt"
+  try {
+    const { receive } = await plugin.push.checkPermissions()
+    if (receive === "granted") return "granted"
+    if (receive === "denied") return "denied"
+    return "prompt"
+  } catch {
+    return "unavailable"
+  }
 }
 
 /**
@@ -93,8 +101,9 @@ export const startPush = async (
 ): Promise<PushStatus> => {
   handlers = nextHandlers
 
-  const push = await loadPush()
-  if (!push) return "unavailable"
+  const plugin = await loadPush()
+  if (!plugin) return "unavailable"
+  const { push } = plugin
 
   // Listen first, so a tap that opened the app is not missed.
   await addListeners(push)
