@@ -86,7 +86,18 @@ Because the Next.js app is in a subdirectory, the Vercel project must use:
 
 Without this, Vercel builds the repo root (which has no `package.json`) and the deployment returns `404 NOT_FOUND`.
 
-Set the environment variables in the Vercel dashboard (see the table above). `rerun/vercel.json` runs the new-episode check once a day at 10:00 UTC. Configure Google OAuth redirect URLs in the Supabase and Google Cloud consoles if you enable Google sign-in.
+Set the environment variables in the Vercel dashboard (see the table above). `rerun/vercel.json` runs the new-episode check once a day at 10:00 UTC.
+
+### Supabase Auth URLs
+
+Google sign-in needs these settings on the live Supabase project (Dashboard > Auth > URL Configuration):
+
+| Setting | Value |
+|---------|-------|
+| **Site URL** | `https://rerun-diary.vercel.app` |
+| **Redirect URLs** | `https://rerun-diary.vercel.app/**` and `com.gaylemonique.rerun://auth/callback` (Android app) |
+
+If a redirect address is missing from the list, Supabase sends people to the Site URL instead. Don't run `supabase config push` against the live project: `rerun/supabase/config.toml` is for local development and would set the Site URL to `http://localhost:3000`. Google Cloud only needs the Supabase callback, `https://tiqtsvijliszphhkmhhj.supabase.co/auth/v1/callback`, as an authorized redirect URI.
 
 To update project settings via CLI:
 
