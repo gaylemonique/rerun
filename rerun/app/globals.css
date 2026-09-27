@@ -403,6 +403,149 @@ body {
   animation-delay: 240ms;
 }
 
+/* ── Welcome entrance ──
+   Each piece reads its start time from --delay (set in welcome-screen.tsx).
+   Every animation here is finite so the Android splash can replay it. */
+@keyframes welcome-pop {
+  0% {
+    opacity: 0;
+    transform: scale(0.6) rotate(-8deg);
+  }
+  60% {
+    opacity: 1;
+    transform: scale(1.06) rotate(1deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+
+/* Letters take no room until typed, so the caret moves along with them. */
+@keyframes welcome-type {
+  from {
+    max-width: 0;
+    opacity: 0;
+  }
+  to {
+    max-width: 1em;
+    opacity: 1;
+  }
+}
+
+/* Blinks while typing, holds, then fades once the word is done. */
+@keyframes welcome-caret {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  4%,
+  22% {
+    opacity: 1;
+  }
+  23%,
+  34% {
+    opacity: 0;
+  }
+  35%,
+  52% {
+    opacity: 1;
+  }
+  53%,
+  64% {
+    opacity: 0;
+  }
+  65%,
+  82% {
+    opacity: 1;
+  }
+}
+
+@keyframes welcome-rise {
+  from {
+    transform: translateY(120%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes welcome-feature-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes welcome-actions-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.welcome-logo-pop {
+  animation: welcome-pop 520ms var(--ease-out-expo) var(--delay, 0ms) both;
+}
+
+.welcome-type-letter {
+  display: inline-block;
+  overflow: hidden;
+  animation: welcome-type 1ms steps(1, end) var(--delay, 0ms) both;
+}
+
+.welcome-type-caret {
+  display: inline-block;
+  width: 2px;
+  height: 0.9em;
+  margin-left: 3px;
+  border-radius: 1px;
+  background: var(--rose-deep);
+  animation: welcome-caret 1500ms linear var(--delay, 0ms) both;
+}
+
+.welcome-line {
+  display: block;
+  overflow: hidden;
+  /* Room for descenders (the "y" in diary) inside the clip. */
+  padding-bottom: 0.08em;
+  margin-bottom: -0.08em;
+}
+
+.welcome-line-inner {
+  display: block;
+  animation: welcome-rise 700ms var(--ease-out-expo) var(--delay, 0ms) both;
+}
+
+.welcome-feature {
+  animation: welcome-feature-in 500ms var(--ease-out-expo) var(--delay, 0ms) both;
+}
+
+.welcome-actions {
+  animation: welcome-actions-in 600ms var(--ease-out-expo) var(--delay, 0ms) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-logo-pop,
+  .welcome-type-letter,
+  .welcome-line-inner,
+  .welcome-feature,
+  .welcome-actions {
+    animation: none;
+  }
+  .welcome-type-caret {
+    display: none;
+  }
+}
+
 /* ── Interactive primitives ── */
 .pressable {
   transition:
