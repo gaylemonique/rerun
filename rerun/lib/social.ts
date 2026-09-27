@@ -1,4 +1,4 @@
-import type { Genre, FollowCounts, PublicProfile, Show, SocialActivityItem, UserSearchResult } from "@/lib/types"
+import type { Genre, FollowCounts, FriendsWatchingShow, PublicProfile, Show, SocialActivityItem, UserSearchResult } from "@/lib/types"
 import { createClient } from "@/lib/supabase/client"
 import type { Database } from "@/lib/supabase/database.types"
 import { sanitizeSearchQuery } from "@/lib/security/validation"
@@ -269,6 +269,74 @@ export const fetchFollowingActivity = async (
   return items
     .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
     .slice(0, 30)
+}
+
+/**
+ * Shows that people the user follows are currently watching. Shows more of them
+ * are watching come first; ties go to the most recently updated.
+ */
+export const fetchFriendsWatching = async (
+  fetchShows: (tmdbIds: number[]) => Promise<Show[]>,
+  limit = 15
+): Promise<FriendsWatchingShow[]> => {
+  const supabase = createClient()
+  const { data: { user } } = await supabase.auth.getUser()
+  if (!user) return []
+
+  const { data: follows } = await supabase
+    .from("rerun_follows")
+    .select("following_id")
+    .eq("follower_id", user.id)
+
+  const followingIds = (follows ?? []).map((row) => row.following_id)
+  if (!followingIds.length) return []
+
+  const [{ data: showRows }, { data: profileRows }] = await Promise.all([
+    supabase
+      .from("rerun_user_shows")
+      .select("user_id, tmdb_id, updated_at")
+      .in("user_id", followingIds)
+      .eq("status", "watching")
+      .order("updated_at", { ascending: false })
+      .limit(200),
+    supabase
+      .from("rerun_profiles")
+      .select(PUBLIC_PROFILE_COLUMNS)
+      .in("id", followingIds),
+  ])
+
+  if (!showRows?.length) return []
+
+  const profilesById = new Map(
+    (profileRows ?? [])
+      .filter((row) => row.username)
+      .map((row) => [row.id, mapPublicProfile(row)])
+  )
+
+  // Rows arrive newest first, so each show keeps its most recent update first
+  const byTmdbId = new Map<number, { friendNames: string[]; latest: string }>()
+  for (const row of showRows) {
+    const profile = profilesById.get(row.user_id)
+    if (!profile) continue
+    const entry = byTmdbId.get(row.tmdb_id)
+    if (entry) entry.friendNames.push(profile.displayName)
+    else byTmdbId.set(row.tmdb_id, { friendNames: [profile.displayName], latest: row.updated_at })
+  }
+
+  const ranked = [...byTmdbId.entries()]
+    .sort(
+      ([, a], [, b]) =>
+        b.friendNames.length - a.friendNames.length || b.latest.localeCompare(a.latest)
+    )
+    .slice(0, limit)
+
+  const shows = await fetchShows(ranked.map(([tmdbId]) => tmdbId))
+  const showByTmdbId = new Map(shows.map((show) => [show.tmdbId, show]))
+
+  return ranked.flatMap(([tmdbId, { friendNames }]) => {
+    const show = showByTmdbId.get(tmdbId)
+    return show ? [{ show, friendNames }] : []
+  })
 }
 
 export const fetchFollowList = async (

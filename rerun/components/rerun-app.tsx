@@ -20,7 +20,7 @@ import { markAppReady } from "@/lib/app-ready"
 import { fetchUnreadNotificationCount } from "@/lib/notifications"
 import { openExternalLink } from "@/lib/open-link"
 import { startPush, stopPush, type PushTapData } from "@/lib/push"
-import type { AppNotification, FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
+import type { AppNotification, FollowCounts, FriendsWatchingShow, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
   computeLogEpisodeUpdate,
@@ -44,6 +44,7 @@ import {
 import {
   fetchFollowCounts,
   fetchFollowingActivity,
+  fetchFriendsWatching,
   fetchPublicProfile,
 } from "@/lib/social"
 import {
@@ -171,7 +172,7 @@ export const RerunApp = ({
   const [statesLoaded, setStatesLoaded] = useState(false)
   const [nextWatchPicks, setNextWatchPicks] = useState<NextWatchPick[]>([])
   const [nextWatchLoading, setNextWatchLoading] = useState(false)
-  const [popularShows, setPopularShows] = useState<RankedShow[]>([])
+  const [friendsWatching, setFriendsWatching] = useState<FriendsWatchingShow[]>([])
   const [topRatedShows, setTopRatedShows] = useState<RankedShow[]>([])
   const [rankingsLoading, setRankingsLoading] = useState(true)
 
@@ -240,7 +241,7 @@ export const RerunApp = ({
   useEffect(() => {
     let cancelled = false
 
-    // Both rankings often share shows; fetch each TMDB detail once
+    // Both rails often share shows; fetch each TMDB detail once
     const showCache = new Map<number, Promise<Show[]>>()
     const fetchShowsCached = async (tmdbIds: number[]) => {
       const results = await Promise.all(
@@ -254,12 +255,12 @@ export const RerunApp = ({
 
     const loadRankings = async () => {
       setRankingsLoading(true)
-      const [popular, topRated] = await Promise.all([
-        fetchCommunityRanking("popular", fetchShowsCached),
+      const [friends, topRated] = await Promise.all([
+        fetchFriendsWatching(fetchShowsCached),
         fetchCommunityRanking("top_rated", fetchShowsCached),
       ])
       if (cancelled) return
-      setPopularShows(popular)
+      setFriendsWatching(friends)
       setTopRatedShows(topRated)
       setRankingsLoading(false)
     }
@@ -505,9 +506,9 @@ export const RerunApp = ({
       .map((pick) => ({ ...pick, show: mergeUserState(pick.show, userStates) }))
   }, [nextWatchPicks, userStates])
 
-  const visiblePopularShows = useMemo(
-    () => popularShows.map((ranked) => ({ ...ranked, show: mergeUserState(ranked.show, userStates) })),
-    [popularShows, userStates]
+  const visibleFriendsWatching = useMemo(
+    () => friendsWatching.map((entry) => ({ ...entry, show: mergeUserState(entry.show, userStates) })),
+    [friendsWatching, userStates]
   )
 
   const visibleTopRatedShows = useMemo(
@@ -906,7 +907,7 @@ export const RerunApp = ({
           nextWatch={visibleNextWatch}
           nextWatchLoading={!statesLoaded || libraryLoading || nextWatchLoading}
           hasNextWatchSeeds={recommendationSeeds.length > 0 || profile.favoriteGenres.length > 0}
-          popularShows={visiblePopularShows}
+          friendsWatching={visibleFriendsWatching}
           topRatedShows={visibleTopRatedShows}
           rankingsLoading={rankingsLoading}
         />

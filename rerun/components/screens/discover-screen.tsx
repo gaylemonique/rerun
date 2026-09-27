@@ -2,7 +2,7 @@
 
 import { discoverFilterOptions, yearFilterOptions } from "@/lib/constants"
 import type { NextWatchPick } from "@/lib/community"
-import type { GenreFilter, RankedShow, Show, UserProfile } from "@/lib/types"
+import type { FriendsWatchingShow, GenreFilter, RankedShow, Show, UserProfile } from "@/lib/types"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
 import { PosterCard } from "../poster-card"
@@ -23,7 +23,7 @@ type DiscoverScreenProps = {
   nextWatch: NextWatchPick[]
   nextWatchLoading: boolean
   hasNextWatchSeeds: boolean
-  popularShows: RankedShow[]
+  friendsWatching: FriendsWatchingShow[]
   topRatedShows: RankedShow[]
   rankingsLoading: boolean
 }
@@ -31,8 +31,8 @@ type DiscoverScreenProps = {
 const countLabel = (count: number, singular: string, plural = `${singular}s`) =>
   `${count} ${count === 1 ? singular : plural}`
 
-const popularMeta = ({ trackerCount }: RankedShow) =>
-  countLabel(trackerCount, "person", "people") + " on Rerun"
+const friendsWatchingMeta = ({ friendNames: [first, ...others] }: FriendsWatchingShow) =>
+  others.length ? `${first} + ${countLabel(others.length, "other")}` : first
 
 const topRatedMeta = ({ avgRating, ratingCount }: RankedShow) =>
   `★ ${avgRating?.toFixed(1) ?? "–"} · ${countLabel(ratingCount, "rating")}`
@@ -77,7 +77,7 @@ export const DiscoverScreen = ({
   nextWatch,
   nextWatchLoading,
   hasNextWatchSeeds,
-  popularShows,
+  friendsWatching,
   topRatedShows,
   rankingsLoading,
 }: DiscoverScreenProps) => {
@@ -155,10 +155,11 @@ export const DiscoverScreen = ({
             onTrackShow={onTrackShow}
           />
           <ShowRail
-            title="Popular on Rerun"
-            subtitle="Most tracked by Rerun users"
-            items={popularShows.map((ranked) => ({ show: ranked.show, meta: popularMeta(ranked) }))}
+            title="What your friends are watching"
+            subtitle={friendsWatching.length ? "From people you follow" : undefined}
+            items={friendsWatching.map((entry) => ({ show: entry.show, meta: friendsWatchingMeta(entry) }))}
             loading={rankingsLoading}
+            emptyHint="When people you follow start watching a show, it will show up here."
             onShowPress={onShowPress}
             onTrackShow={onTrackShow}
           />

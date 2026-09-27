@@ -105,6 +105,12 @@ export type ActivityItem = {
   rating?: number
 }
 
+export type FriendsWatchingShow = {
+  show: Show
+  /** Display names of followed people watching it, most recent first */
+  friendNames: string[]
+}
+
 export type SocialActivityItem = ActivityItem & {
   userId: string
   username: string
