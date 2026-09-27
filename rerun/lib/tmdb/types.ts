@@ -18,6 +18,7 @@ export type TmdbTvDetail = TmdbTvResult & {
   number_of_seasons: number
   number_of_episodes: number
   status: string
+  last_episode_to_air?: Pick<TmdbEpisode, "air_date" | "season_number" | "episode_number"> | null
 }
 
 export type TmdbEpisode = {

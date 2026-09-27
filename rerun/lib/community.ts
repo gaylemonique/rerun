@@ -26,7 +26,19 @@ export const fetchShowCommunityReviews = async (tmdbId: number): Promise<Communi
     date: row.updated_at,
     season: row.season ?? undefined,
     episode: row.episode ?? undefined,
+    likeCount: Number(row.like_count ?? 0),
+    likedByMe: Boolean(row.liked_by_me),
   }))
+}
+
+/** Like or unlike another member's review. Returns false if it did not save. */
+export const setReviewLike = async (reviewId: string, liked: boolean): Promise<boolean> => {
+  const supabase = createClient()
+  const { error } = await supabase.rpc("rerun_set_review_like", {
+    target_review_id: reviewId,
+    liked,
+  })
+  return !error
 }
 
 export const fetchShowCommunityStats = async (

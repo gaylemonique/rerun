@@ -17,7 +17,9 @@ import {
 } from "@/lib/tmdb/hooks"
 import { OUTBOX_SYNCED_EVENT } from "@/lib/offline/events"
 import { markAppReady } from "@/lib/app-ready"
-import type { FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
+import { fetchUnreadNotificationCount } from "@/lib/notifications"
+import { startPush, stopPush, type PushTapData } from "@/lib/push"
+import type { AppNotification, FollowCounts, GenreFilter, LibraryFilter, PublicProfile, RankedShow, Review, Show, SocialActivityItem, TabId, UserProfile } from "@/lib/types"
 import {
   buildMergedUserShowState,
   computeLogEpisodeUpdate,
@@ -60,6 +62,7 @@ import { DiscoverScreen } from "./screens/discover-screen"
 import { FindPeopleScreen } from "./screens/find-people-screen"
 import { FollowListScreen } from "./screens/follow-list-screen"
 import { LibraryScreen } from "./screens/library-screen"
+import { NotificationsScreen } from "./screens/notifications-screen"
 import { ProfileScreen } from "./screens/profile-screen"
 import { PublicProfileScreen } from "./screens/public-profile-screen"
 import { SettingsScreen } from "./screens/settings-screen"
@@ -139,6 +142,10 @@ export const RerunApp = ({
   const [settingsOpen, setSettingsOpen] = useState(
     initialRoute.overlay === "settings"
   )
+  const [notificationsOpen, setNotificationsOpen] = useState(
+    initialRoute.overlay === "notifications"
+  )
+  const [unreadNotifications, setUnreadNotifications] = useState(0)
   const [viewedProfile, setViewedProfile] = useState<PublicProfile | null>(null)
   const [followList, setFollowList] = useState<{
     userId: string
@@ -180,6 +187,29 @@ export const RerunApp = ({
     setFollowingFeed(feed)
     setFollowingFeedLoading(false)
   }, [])
+
+  const refreshUnreadNotifications = useCallback(() => {
+    fetchUnreadNotificationCount().then(setUnreadNotifications)
+  }, [])
+
+  // Keep the bell's dot current without a live connection: check on open, when the
+  // app comes back to the foreground, and every couple of minutes while it's in view.
+  useEffect(() => {
+    refreshUnreadNotifications()
+
+    const handleVisibility = () => {
+      if (document.visibilityState === "visible") refreshUnreadNotifications()
+    }
+    const intervalId = window.setInterval(() => {
+      if (document.visibilityState === "visible") refreshUnreadNotifications()
+    }, 120_000)
+
+    document.addEventListener("visibilitychange", handleVisibility)
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibility)
+      window.clearInterval(intervalId)
+    }
+  }, [profile.id, refreshUnreadNotifications])
 
   useEffect(() => {
     const loadStates = async () => {
@@ -287,13 +317,14 @@ export const RerunApp = ({
     syncAppRoute({
       tab: activeTab,
       showId: selectedShow?.tmdbId ?? null,
-      overlay: settingsOpen ? "settings" : null,
+      overlay: settingsOpen ? "settings" : notificationsOpen ? "notifications" : null,
       userId: followList?.userId ?? viewedProfile?.id ?? null,
       follows: followList?.type ?? null,
     })
   }, [
     activeTab,
     followList,
+    notificationsOpen,
     routeRestored,
     selectedShow?.tmdbId,
     settingsOpen,
@@ -623,8 +654,10 @@ export const RerunApp = ({
 
       if (!saved) return
 
+      const previous = reviews.find((r) => r.id === saved.id)
       const enriched = {
         ...saved,
+        likes: previous?.likes ?? 0,
         showId: show.id,
         showTitle: show.title,
         theme: show.theme,
@@ -645,7 +678,7 @@ export const RerunApp = ({
         persistShowUpdate(show, { rating })
       }
     },
-    [reviewSheet, persistShowUpdate]
+    [reviewSheet, reviews, persistShowUpdate]
   )
 
   const handleDeleteReview = useCallback(async () => {
@@ -683,12 +716,13 @@ export const RerunApp = ({
 
   const handleTabChange = (tab: TabId) => {
     // Tapping the tab you're already on, with nothing open over it, scrolls back to the top.
-    if (tab === activeTab && !selectedShow && !settingsOpen && !viewedProfile && !followList) {
+    if (tab === activeTab && !selectedShow && !settingsOpen && !notificationsOpen && !viewedProfile && !followList) {
       tabScrollRef.current?.scrollTo({ top: 0 })
       return
     }
     setSelectedShow(null)
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setViewedProfile(null)
     setFollowList(null)
     setActiveTab(tab)
@@ -697,6 +731,7 @@ export const RerunApp = ({
   const handleOpenProfile = () => {
     setSelectedShow(null)
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setViewedProfile(null)
     setFollowList(null)
     setActiveTab("profile")
@@ -706,13 +741,23 @@ export const RerunApp = ({
     setSelectedShow(null)
     setViewedProfile(null)
     setFollowList(null)
+    setNotificationsOpen(false)
     setSettingsOpen(true)
+  }
+
+  const handleOpenNotifications = () => {
+    setSelectedShow(null)
+    setViewedProfile(null)
+    setFollowList(null)
+    setSettingsOpen(false)
+    setNotificationsOpen(true)
   }
 
   const handleOpenFindPeople = () => {
     setSelectedShow(null)
     setViewedProfile(null)
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setFollowList(null)
     setActiveTab("people")
   }
@@ -723,12 +768,14 @@ export const RerunApp = ({
   ) => {
     setSelectedShow(null)
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setFollowList({ userId, type })
   }
 
   const handleViewProfile = async (target: PublicProfile | string) => {
     setSelectedShow(null)
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setFollowList(null)
 
     if (typeof target === "string") {
@@ -754,6 +801,7 @@ export const RerunApp = ({
 
   const handleCloseOverlay = () => {
     setSettingsOpen(false)
+    setNotificationsOpen(false)
     setViewedProfile(null)
     setFollowList(null)
   }
@@ -769,7 +817,59 @@ export const RerunApp = ({
     }
   }
 
+  const openShowById = async (tmdbId: number, loaded?: Show) => {
+    try {
+      const show = loaded ?? (await fetchShowDetail(tmdbId))
+      setSettingsOpen(false)
+      setNotificationsOpen(false)
+      setViewedProfile(null)
+      setFollowList(null)
+      handleShowPress(show)
+    } catch {
+      // Leave the current screen as it is if the show can't be loaded.
+    }
+  }
+
+  const handleOpenNotification = (notification: AppNotification) => {
+    if (notification.type === "new_follower" && notification.actor) {
+      handleViewProfile(notification.actor.id)
+    } else if (notification.tmdbId) {
+      openShowById(notification.tmdbId, notification.show)
+    }
+  }
+
+  const handlePushTap = (data: PushTapData) => {
+    refreshUnreadNotifications()
+    const tmdbId = Number(data.tmdbId)
+    if (data.type === "new_follower" && data.actorId) {
+      handleViewProfile(data.actorId)
+    } else if (Number.isInteger(tmdbId) && tmdbId > 0) {
+      openShowById(tmdbId)
+    }
+  }
+
+  // The push listeners live for the whole session, so they call through a ref to
+  // reach the latest handlers.
+  const pushTapRef = useRef(handlePushTap)
+  useEffect(() => {
+    pushTapRef.current = handlePushTap
+  })
+
+  const pushHandlers = useMemo(
+    () => ({
+      onReceived: () => refreshUnreadNotifications(),
+      onTap: (data: PushTapData) => pushTapRef.current(data),
+    }),
+    [refreshUnreadNotifications]
+  )
+
+  // Registers this phone for alerts when the person has already allowed them.
+  useEffect(() => {
+    startPush(pushHandlers)
+  }, [profile.id, pushHandlers])
+
   const handleSignOut = async () => {
+    await stopPush()
     await signOut()
     onSignOut()
   }
@@ -777,6 +877,9 @@ export const RerunApp = ({
   const appNav = {
     openProfile: handleOpenProfile,
     openSettings: handleOpenSettings,
+    openNotifications: handleOpenNotifications,
+    unreadNotifications,
+    enablePush: () => startPush(pushHandlers, { ask: true }),
     signOut: handleSignOut,
   }
 
@@ -848,7 +951,7 @@ export const RerunApp = ({
     </div>
   )
 
-  const showSocialOverlay = Boolean(viewedProfile || settingsOpen || followList)
+  const showSocialOverlay = Boolean(viewedProfile || settingsOpen || notificationsOpen || followList)
 
   return (
     <AppNavProvider value={appNav}>
@@ -894,6 +997,17 @@ export const RerunApp = ({
           </div>
         )}
 
+        {notificationsOpen && (
+          <div className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6">
+            <NotificationsScreen
+              onBack={handleCloseOverlay}
+              onOpen={handleOpenNotification}
+              onOpenSettings={handleOpenSettings}
+              onRead={() => setUnreadNotifications(0)}
+            />
+          </div>
+        )}
+
         {/* A show opened from someone's profile covers the profile; Back returns to it */}
         {viewedProfile && !followList && (
           <div
@@ -913,7 +1027,7 @@ export const RerunApp = ({
           </div>
         )}
 
-        {selectedShow && !settingsOpen && !followList && (
+        {selectedShow && !settingsOpen && !notificationsOpen && !followList && (
           <div
             key={selectedShow.id}
             className="scrollbar-hide min-h-0 flex-1 overflow-y-auto overscroll-y-contain pb-24 animate-slide-in-right lg:pb-6 lg:animate-fade-in"

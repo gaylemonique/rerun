@@ -40,7 +40,11 @@ export const updateSession = async (request: NextRequest) => {
     return applySecurityHeaders(applyCors(new NextResponse(null, { status: 204 }), origin))
   }
 
-  if (isApi) {
+  // The notification routes are called by the database and Vercel Cron, from a few
+  // shared addresses, and check a secret instead.
+  const isInternal = pathname.startsWith("/api/notifications/")
+
+  if (isApi && !isInternal) {
     const ip = getClientIp(request)
     const rateLimit = checkRateLimit(`api:${ip}`, 120, 60_000)
 

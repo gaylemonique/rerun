@@ -150,6 +150,89 @@ export type Database = {
         }
         Relationships: []
       }
+      rerun_notifications: {
+        Row: {
+          id: string
+          user_id: string
+          type: "new_follower" | "review_like" | "new_episode"
+          dedupe_key: string
+          actor_id: string | null
+          review_id: string | null
+          tmdb_id: number | null
+          season: number | null
+          episode: number | null
+          episode_count: number
+          show_title: string | null
+          created_at: string
+          read_at: string | null
+          pushed_at: string | null
+        }
+        Insert: {
+          id?: string
+          user_id: string
+          type: "new_follower" | "review_like" | "new_episode"
+          dedupe_key: string
+          actor_id?: string | null
+          review_id?: string | null
+          tmdb_id?: number | null
+          season?: number | null
+          episode?: number | null
+          episode_count?: number
+          show_title?: string | null
+          created_at?: string
+          read_at?: string | null
+          pushed_at?: string | null
+        }
+        Update: {
+          show_title?: string | null
+          read_at?: string | null
+          pushed_at?: string | null
+        }
+        Relationships: []
+      }
+      rerun_notification_settings: {
+        Row: {
+          user_id: string
+          new_episodes: boolean
+          new_followers: boolean
+          review_likes: boolean
+          updated_at: string
+        }
+        Insert: {
+          user_id: string
+          new_episodes?: boolean
+          new_followers?: boolean
+          review_likes?: boolean
+          updated_at?: string
+        }
+        Update: {
+          new_episodes?: boolean
+          new_followers?: boolean
+          review_likes?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      rerun_push_tokens: {
+        Row: {
+          token: string
+          user_id: string
+          platform: "android"
+          created_at: string
+          updated_at: string
+        }
+        Insert: {
+          token: string
+          user_id: string
+          platform: "android"
+          created_at?: string
+          updated_at?: string
+        }
+        Update: {
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: Record<string, never>
     Functions: {
@@ -185,7 +268,32 @@ export type Database = {
           season: number | null
           episode: number | null
           updated_at: string
+          like_count: number
+          liked_by_me: boolean
         }[]
+      }
+      rerun_set_review_like: {
+        Args: { target_review_id: string; liked: boolean }
+        Returns: undefined
+      }
+      rerun_get_my_review_likes: {
+        Args: Record<string, never>
+        Returns: {
+          review_id: string
+          like_count: number
+        }[]
+      }
+      rerun_mark_notifications_read: {
+        Args: Record<string, never>
+        Returns: undefined
+      }
+      rerun_register_push_token: {
+        Args: { push_token: string; push_platform: "android" }
+        Returns: undefined
+      }
+      rerun_unregister_push_token: {
+        Args: { push_token: string }
+        Returns: undefined
       }
       rerun_get_show_community_stats: {
         Args: { target_tmdb_id: number }

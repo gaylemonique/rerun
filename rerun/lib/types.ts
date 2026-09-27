@@ -77,6 +77,8 @@ export type CommunityReview = {
   date: string
   season?: number
   episode?: number
+  likeCount: number
+  likedByMe: boolean
 }
 
 export type CommunityShowStats = {
@@ -156,3 +158,26 @@ export type UserProfile = {
 export type OnboardingStep = "welcome" | "auth" | "profile-setup"
 
 export type AuthMode = "login" | "signup"
+
+export type NotificationType = "new_follower" | "review_like" | "new_episode"
+
+export type AppNotification = {
+  id: string
+  type: NotificationType
+  createdAt: string
+  read: boolean
+  actor?: Pick<PublicProfile, "id" | "username" | "displayName" | "avatarUrl">
+  tmdbId?: number
+  season?: number
+  episode?: number
+  /** Episodes that came out together, e.g. a whole season released at once */
+  episodeCount: number
+  showTitle?: string
+  show?: Show
+}
+
+export type NotificationSettings = {
+  newEpisodes: boolean
+  newFollowers: boolean
+  reviewLikes: boolean
+}

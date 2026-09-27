@@ -5,7 +5,7 @@ import Image from "next/image"
 import type { EpisodeDisplay } from "@/lib/tmdb/mappers"
 import { getBackdropUrl, getPosterUrl } from "@/lib/tmdb/images"
 import { fetchShowDetail, fetchShowEpisodes } from "@/lib/tmdb/hooks"
-import { fetchShowCommunityReviews, fetchShowCommunityStats } from "@/lib/community"
+import { fetchShowCommunityReviews, fetchShowCommunityStats, setReviewLike } from "@/lib/community"
 import type { CommunityReview, CommunityShowStats, PublicProfile, Review, Show } from "@/lib/types"
 import { isCurrentlyWatching } from "@/lib/user-library"
 import { formatReviewDate, getEpisodeReview, getReviewLabel } from "@/lib/user-reviews"
@@ -31,12 +31,28 @@ type ShowDetailScreenProps = {
   onViewProfile: (userId: string) => void
 }
 
+const HeartIcon = ({ filled }: { filled: boolean }) => (
+  <svg width="15" height="15" viewBox="0 0 24 24" aria-hidden="true">
+    <path
+      d="M12 20s-7-4.35-7-10a4 4 0 0 1 7-2.65A4 4 0 0 1 19 10c0 5.65-7 10-7 10z"
+      fill={filled ? "currentColor" : "none"}
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinejoin="round"
+    />
+  </svg>
+)
+
+const formatLikeCount = (count: number) => `${count} ${count === 1 ? "like" : "likes"}`
+
 const CommunityReviewCard = ({
   review,
   onViewProfile,
+  onToggleLike,
 }: {
   review: CommunityReview
   onViewProfile: (userId: string) => void
+  onToggleLike: () => void
 }) => (
   <article className="rounded-xl bg-card/50 p-4">
     <button
@@ -69,6 +85,20 @@ const CommunityReviewCard = ({
     <p className="mt-2 whitespace-pre-line break-words text-[13px] leading-relaxed text-ink/80">
       {review.text}
     </p>
+    <div className="mt-2 flex justify-end">
+      <button
+        type="button"
+        aria-pressed={review.likedByMe}
+        aria-label={`${review.likedByMe ? "Unlike" : "Like"} ${review.displayName}'s review, ${formatLikeCount(review.likeCount)}`}
+        onClick={onToggleLike}
+        className={`pressable -mb-1.5 -mr-1.5 flex h-9 min-w-9 items-center justify-center gap-1.5 rounded-full px-2.5 font-[family-name:var(--font-space-mono)] text-[11px] hover:bg-panel/40 ${
+          review.likedByMe ? "text-rose-deep" : "text-muted"
+        }`}
+      >
+        <HeartIcon filled={review.likedByMe} />
+        {review.likeCount > 0 && <span aria-hidden="true">{review.likeCount}</span>}
+      </button>
+    </div>
   </article>
 )
 
@@ -179,6 +209,26 @@ export const ShowDetailScreen = ({
   }, [show.seasons])
 
   const selectedSeasonLabel = `S${selectedSeason}`
+
+  const updateCommunityReview = (reviewId: string, likedByMe: boolean) =>
+    setCommunityReviews((prev) =>
+      prev.map((review) =>
+        review.id === reviewId && review.likedByMe !== likedByMe
+          ? {
+              ...review,
+              likedByMe,
+              likeCount: Math.max(0, review.likeCount + (likedByMe ? 1 : -1)),
+            }
+          : review
+      )
+    )
+
+  const handleToggleReviewLike = async (review: CommunityReview) => {
+    const next = !review.likedByMe
+    updateCommunityReview(review.id, next)
+    const saved = await setReviewLike(review.id, next)
+    if (!saved) updateCommunityReview(review.id, !next)
+  }
 
   useEffect(() => {
     setShow((prev) => ({ ...prev, ...initialShow }))
@@ -612,6 +662,12 @@ export const ShowDetailScreen = ({
                 {review.text && (
                   <p className="mt-2 text-[13px] leading-relaxed text-ink/80">{review.text}</p>
                 )}
+                {review.likes > 0 && (
+                  <p className="mt-2 flex items-center justify-end gap-1.5 font-[family-name:var(--font-space-mono)] text-[11px] text-muted">
+                    <HeartIcon filled />
+                    {formatLikeCount(review.likes)}
+                  </p>
+                )}
               </article>
             ))}
           </div>
@@ -650,6 +706,7 @@ export const ShowDetailScreen = ({
                 key={review.id}
                 review={review}
                 onViewProfile={onViewProfile}
+                onToggleLike={() => handleToggleReviewLike(review)}
               />
             ))}
           </div>

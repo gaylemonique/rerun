@@ -3,6 +3,7 @@
 import type { ReactNode } from "react"
 import type { UserProfile } from "@/lib/types"
 import { useAppNav } from "./app-nav"
+import { NotificationBell } from "./notification-bell"
 import { ProfileMenu } from "./profile-menu"
 import { ThemeToggle } from "./theme-toggle"
 import { UserAvatar } from "./user-avatar"
@@ -113,6 +114,12 @@ export const MobileHeader = ({
 
   const headerActions = (
     <div className="flex shrink-0 items-center gap-1.5">
+      {profile && appNav && (
+        <NotificationBell
+          unreadCount={appNav.unreadNotifications}
+          onClick={appNav.openNotifications}
+        />
+      )}
       <ThemeToggle />
       {profile ? (
         <>

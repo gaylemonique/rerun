@@ -1,6 +1,6 @@
 import type { AuthMode, OnboardingStep, TabId } from "@/lib/types"
 
-export type AppOverlay = "settings"
+export type AppOverlay = "settings" | "notifications"
 
 export type AppRouteState = {
   tab: TabId
@@ -35,7 +35,7 @@ const TAB_IDS: readonly TabId[] = [
   "people",
   "profile",
 ]
-const OVERLAYS: readonly AppOverlay[] = ["settings"]
+const OVERLAYS: readonly AppOverlay[] = ["settings", "notifications"]
 const FOLLOW_TYPES = ["followers", "following"] as const
 const ONBOARDING_STEPS: readonly OnboardingStep[] = [
   "welcome",

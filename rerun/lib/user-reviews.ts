@@ -95,14 +95,24 @@ export const fetchUserReviews = async (): Promise<Review[]> => {
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) return []
 
-  const { data, error } = await supabase
-    .from("rerun_reviews")
-    .select("*")
-    .eq("user_id", user.id)
-    .order("updated_at", { ascending: false })
+  const [{ data, error }, { data: likeRows }] = await Promise.all([
+    supabase
+      .from("rerun_reviews")
+      .select("*")
+      .eq("user_id", user.id)
+      .order("updated_at", { ascending: false }),
+    supabase.rpc("rerun_get_my_review_likes"),
+  ])
 
   if (error || !data) return withPendingReviews(user.id, [])
-  return withPendingReviews(user.id, data.map((row) => mapRow(row)))
+
+  const likesByReview = new Map(
+    (likeRows ?? []).map((row) => [row.review_id, Number(row.like_count)])
+  )
+  return withPendingReviews(
+    user.id,
+    data.map((row) => ({ ...mapRow(row), likes: likesByReview.get(row.id) ?? 0 }))
+  )
 }
 
 type SendReviewResult = { review: Review | null; error: unknown }

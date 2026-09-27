@@ -2,10 +2,16 @@
 
 import { useEffect, useState } from "react"
 import { changeUsername, updatePrivacySettings } from "@/lib/auth"
+import {
+  DEFAULT_NOTIFICATION_SETTINGS,
+  fetchNotificationSettings,
+  saveNotificationSettings,
+} from "@/lib/notifications"
 import { USERNAME_MAX_LENGTH } from "@/lib/security/validation"
-import type { UserProfile } from "@/lib/types"
+import type { NotificationSettings, UserProfile } from "@/lib/types"
 import { MobileHeader } from "../mobile-header"
 import { PalettePicker } from "../palette-picker"
+import { PushAlertsCard } from "../push-alerts-card"
 
 type SettingsScreenProps = {
   profile: UserProfile
@@ -85,6 +91,36 @@ export const SettingsScreen = ({
   const [privacySaving, setPrivacySaving] = useState(false)
   const [privacyError, setPrivacyError] = useState<string | null>(null)
   const [privacySaved, setPrivacySaved] = useState(false)
+
+  const [notificationSettings, setNotificationSettings] = useState<NotificationSettings>(
+    DEFAULT_NOTIFICATION_SETTINGS
+  )
+  const [notificationSettingsLoaded, setNotificationSettingsLoaded] = useState(false)
+  const [notificationError, setNotificationError] = useState<string | null>(null)
+
+  useEffect(() => {
+    let cancelled = false
+    fetchNotificationSettings(profile.id).then((settings) => {
+      if (cancelled) return
+      setNotificationSettings(settings)
+      setNotificationSettingsLoaded(true)
+    })
+    return () => {
+      cancelled = true
+    }
+  }, [profile.id])
+
+  const handleNotificationChange = async (key: keyof NotificationSettings, checked: boolean) => {
+    const previous = notificationSettings
+    const next = { ...previous, [key]: checked }
+    setNotificationError(null)
+    setNotificationSettings(next)
+
+    if (!(await saveNotificationSettings(profile.id, next))) {
+      setNotificationSettings(previous)
+      setNotificationError("Couldn't save that. Check your connection and try again.")
+    }
+  }
 
   useEffect(() => {
     setUsernameDraft(profile.username)
@@ -179,7 +215,7 @@ export const SettingsScreen = ({
     <div className="flex flex-col">
       <MobileHeader
         title="Settings"
-        subtitle="Themes, privacy, and account"
+        subtitle="Themes, notifications, privacy, and account"
         showBack
         onBack={onBack}
       />
@@ -193,6 +229,49 @@ export const SettingsScreen = ({
             Pick a color palette for the whole app
           </p>
           <PalettePicker className="mt-4" />
+        </section>
+
+        <section className="border-t border-rule pt-6">
+          <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
+            Notifications
+          </h2>
+          <p className="mt-1 text-[13px] text-muted">
+            Choose what shows up under the bell
+          </p>
+
+          <div className="mt-4 flex flex-col gap-3">
+            <PushAlertsCard showWhenOn />
+            <PrivacyToggle
+              id="settings-notify-episodes"
+              label="New episodes"
+              description="When a show you're watching or saved gets a new episode"
+              checked={notificationSettings.newEpisodes}
+              disabled={!notificationSettingsLoaded}
+              onChange={(checked) => handleNotificationChange("newEpisodes", checked)}
+            />
+            <PrivacyToggle
+              id="settings-notify-followers"
+              label="New followers"
+              description="When someone starts following you"
+              checked={notificationSettings.newFollowers}
+              disabled={!notificationSettingsLoaded}
+              onChange={(checked) => handleNotificationChange("newFollowers", checked)}
+            />
+            <PrivacyToggle
+              id="settings-notify-likes"
+              label="Likes on your reviews"
+              description="When someone likes a review you wrote"
+              checked={notificationSettings.reviewLikes}
+              disabled={!notificationSettingsLoaded}
+              onChange={(checked) => handleNotificationChange("reviewLikes", checked)}
+            />
+          </div>
+
+          {notificationError && (
+            <p className="mt-2 text-[13px] text-rose-deep" role="alert">
+              {notificationError}
+            </p>
+          )}
         </section>
 
         <section className="border-t border-rule pt-6">
