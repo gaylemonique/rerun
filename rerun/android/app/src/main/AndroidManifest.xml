@@ -37,7 +37,7 @@
             android:resource="@drawable/ic_stat_rerun" />
         <meta-data
             android:name="com.google.firebase.messaging.default_notification_channel_id"
-            android:value="rerun" />
+            android:value="rerun_alerts" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

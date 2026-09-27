@@ -8,7 +8,11 @@ import { createClient } from "@/lib/supabase/client"
 const TOKEN_KEY = "rerun-push-token"
 
 /** Matches the channel id the server sends with each alert. */
-export const PUSH_CHANNEL_ID = "rerun"
+export const PUSH_CHANNEL_ID = "rerun_alerts"
+
+// The first channel was default importance (no pop-up banner). Android won't let an app
+// raise a channel's importance later, so alerts moved to a new channel and this one goes.
+const OLD_CHANNEL_IDS = ["rerun"]
 
 export type PushStatus = "unavailable" | "prompt" | "granted" | "denied"
 
@@ -118,8 +122,12 @@ export const startPush = async (
     id: PUSH_CHANNEL_ID,
     name: "Rerun",
     description: "New episodes, new followers and likes on your reviews",
-    importance: 3,
+    // High importance: shows a banner at the top of the screen
+    importance: 4,
   })
+  await Promise.all(
+    OLD_CHANNEL_IDS.map((id) => push.deleteChannel({ id }).catch(() => undefined))
+  )
   await push.register()
   return "granted"
 }

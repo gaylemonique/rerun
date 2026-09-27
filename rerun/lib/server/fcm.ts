@@ -98,6 +98,8 @@ export const sendPush = async (
           notification: { title: message.title, body: message.body },
           data: message.data,
           android: {
+            // Deliver right away rather than batched, so the banner appears when it happens
+            priority: "high",
             notification: {
               channel_id: message.channelId,
               icon: "ic_stat_rerun",

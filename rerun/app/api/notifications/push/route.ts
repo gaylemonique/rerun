@@ -90,7 +90,7 @@ export const POST = async (request: NextRequest) => {
         title: notification.type === "new_episode" && showTitle ? showTitle : TITLES[notification.type],
         body: text,
         data,
-        channelId: "rerun",
+        channelId: "rerun_alerts",
       }).catch(() => "failed" as const),
     }))
   )
