@@ -56,6 +56,12 @@ export const OnboardingFlow = ({
     init()
   }, [initialOnboardingRoute.step])
 
+  // The Android app keeps its logo splash up until this is set, so people go straight from
+  // the logo to their first screen.
+  useEffect(() => {
+    if (ready) document.documentElement.dataset.appReady = "true"
+  }, [ready])
+
   const isAuthenticated = isProfileComplete(profile)
 
   useEffect(() => {
@@ -115,12 +121,7 @@ export const OnboardingFlow = ({
           />
         }
       >
-        <div className="flex flex-1 flex-col items-center justify-center gap-3">
-          <div className="h-8 w-8 animate-pulse-soft rounded-full bg-rose" aria-hidden="true" />
-          <p className="font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-widest text-muted">
-            Loading
-          </p>
-        </div>
+        <div className="flex-1" />
       </AppShell>
     )
   }

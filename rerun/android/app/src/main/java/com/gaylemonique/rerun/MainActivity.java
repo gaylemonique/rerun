@@ -14,9 +14,12 @@ import com.getcapacitor.WebViewListener;
 
 public class MainActivity extends BridgeActivity {
 
-    // The app loads a remote URL, so the WebView is blank until the first page paints.
-    // Hold the splash until then, with a cap so a dead network never traps the user on it.
+    // The app loads a remote URL, so there is nothing to show until the site has picked its first
+    // screen (it sets data-app-ready on <html>). Hold the logo splash until then, with a cap so a
+    // dead network never traps the user on it.
     private static final long MAX_SPLASH_MS = 8000;
+    private static final long READY_POLL_MS = 100;
+    private static final String READY_CHECK_JS = "document.documentElement.dataset.appReady === 'true'";
     private static final long EXIT_MS = 320;
     // Length of the tile animation in drawable-v31/splash_icon.xml (windowSplashScreenAnimationDuration).
     // Only Android 12+ animates the icon, so older versions skip the wait.
@@ -29,14 +32,16 @@ public class MainActivity extends BridgeActivity {
         "  if (a.playState === 'finished') { a.cancel(); a.play(); }" +
         "});";
 
-    private volatile boolean pageVisible = false;
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private volatile boolean appReady = false;
+    private boolean polling = false;
     private final long splashShownAt = SystemClock.uptimeMillis();
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen splash = SplashScreen.installSplashScreen(this);
         splash.setKeepOnScreenCondition(
-            () -> !pageVisible || SystemClock.uptimeMillis() - splashShownAt < ICON_ANIMATION_MS
+            () -> !appReady || SystemClock.uptimeMillis() - splashShownAt < ICON_ANIMATION_MS
         );
         splash.setOnExitAnimationListener(provider -> {
             if (getBridge() != null) {
@@ -58,17 +63,37 @@ public class MainActivity extends BridgeActivity {
             new WebViewListener() {
                 @Override
                 public void onPageCommitVisible(WebView view, String url) {
-                    pageVisible = true;
+                    pollAppReady(view);
                 }
 
                 @Override
                 public void onReceivedError(WebView webView) {
-                    pageVisible = true;
+                    appReady = true;
                 }
             }
         );
-        new Handler(Looper.getMainLooper()).postDelayed(() -> pageVisible = true, MAX_SPLASH_MS);
+        handler.postDelayed(() -> appReady = true, MAX_SPLASH_MS);
 
         super.onCreate(savedInstanceState);
+    }
+
+    private void pollAppReady(WebView view) {
+        if (polling) return;
+        polling = true;
+        handler.post(
+            new Runnable() {
+                @Override
+                public void run() {
+                    if (appReady) return;
+                    view.evaluateJavascript(READY_CHECK_JS, result -> {
+                        if ("true".equals(result)) {
+                            appReady = true;
+                        } else {
+                            handler.postDelayed(this, READY_POLL_MS);
+                        }
+                    });
+                }
+            }
+        );
     }
 }
