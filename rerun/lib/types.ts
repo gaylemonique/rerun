@@ -38,6 +38,8 @@ export type Show = {
   backdropPath?: string | null
   seasons: number
   episodes: number
+  /** Episode count per season, keyed by season number (specials left out); detail only. */
+  seasonEpisodeCounts?: Record<number, number>
   network: string
   creator: string
   synopsis: string

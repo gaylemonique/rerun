@@ -35,13 +35,27 @@ export const computeLibraryFilterCounts = (shows: Show[]): LibraryFilterCounts =
   }
 }
 
+/**
+ * Episodes watched up to the user's place in the show: every episode of the seasons
+ * before it plus the current episode. A finished show counts all its episodes.
+ */
+export const countEpisodesWatched = (show: Show): number => {
+  const season = show.currentSeason ?? 0
+  const episode = show.currentEpisode ?? 0
+  let watched = episode
+
+  for (let earlier = 1; earlier < season; earlier++) {
+    watched += show.seasonEpisodeCounts?.[earlier] ?? 0
+  }
+
+  if (show.status === "completed" && show.episodes > watched) return show.episodes
+  return watched
+}
+
 export const computeUserStats = (shows: Show[], reviews: Review[] = []): UserStats => {
   const watching = shows.filter((s) => isCurrentlyWatching(s))
   const completed = shows.filter((s) => s.status === "completed")
-  const episodesLogged = shows.reduce((total, show) => {
-    if (!show.currentEpisode) return total
-    return total + show.currentEpisode
-  }, 0)
+  const episodesLogged = shows.reduce((total, show) => total + countEpisodesWatched(show), 0)
 
   return {
     inRotation: watching.length,

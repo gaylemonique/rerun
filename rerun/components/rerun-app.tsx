@@ -945,6 +945,7 @@ export const RerunApp = ({
       {activeTab === "library" && (
         <LibraryScreen
           shows={filteredLibraryShows}
+          allShows={libraryShows}
           stats={userStats}
           filterCounts={libraryFilterCounts}
           loading={libraryLoading}

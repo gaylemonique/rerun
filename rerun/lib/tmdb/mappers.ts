@@ -37,6 +37,13 @@ export const mapTmdbShowToShow = (
     backdropPath: show.backdrop_path,
     seasons: show.number_of_seasons ?? detail.number_of_seasons ?? 0,
     episodes: show.number_of_episodes ?? detail.number_of_episodes ?? 0,
+    seasonEpisodeCounts: detail.seasons
+      ? Object.fromEntries(
+          detail.seasons
+            .filter((season) => season.season_number > 0)
+            .map((season) => [season.season_number, season.episode_count])
+        )
+      : undefined,
     network: detail.networks?.[0]?.name ?? "Unknown",
     creator: detail.created_by?.[0]?.name ?? "Unknown",
     synopsis: show.overview || "No synopsis available.",

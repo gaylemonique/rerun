@@ -1,8 +1,10 @@
 "use client"
 
+import { useState } from "react"
 import { libraryFilters } from "@/lib/constants"
 import type { LibraryFilter, Show, UserProfile } from "@/lib/types"
 import type { LibraryFilterCounts, UserStats } from "@/lib/user-stats"
+import { EpisodesLoggedSheet } from "../episodes-logged-sheet"
 import { FilterPills } from "../filter-pills"
 import { MobileHeader } from "../mobile-header"
 import { PosterCard } from "../poster-card"
@@ -10,6 +12,8 @@ import { PosterGridSkeleton } from "../skeleton"
 
 type LibraryScreenProps = {
   shows: Show[]
+  /** Every show in the library, whatever filter or search is on */
+  allShows: Show[]
   stats: UserStats
   filterCounts: LibraryFilterCounts
   loading?: boolean
@@ -47,6 +51,7 @@ const getEmptyMessage = (activeFilter: LibraryFilter, hasSearch: boolean) => {
 
 export const LibraryScreen = ({
   shows,
+  allShows,
   stats,
   filterCounts,
   loading = false,
@@ -57,6 +62,7 @@ export const LibraryScreen = ({
   onSearchChange,
   onShowPress,
 }: LibraryScreenProps) => {
+  const [episodesOpen, setEpisodesOpen] = useState(false)
   const hasSearch = searchQuery.trim().length > 0
   const emptyMessage = getEmptyMessage(activeFilter, hasSearch)
 
@@ -80,13 +86,40 @@ export const LibraryScreen = ({
 
       <div className="grid grid-cols-3 gap-3 px-4 pt-2 pb-4">
         {[
-          { value: stats.inRotation, label: "In Rotation", stagger: "stagger-1" },
-          { value: stats.completed, label: "Completed", stagger: "stagger-2" },
-          { value: stats.episodesLogged, label: "Episodes", stagger: "stagger-3" },
+          {
+            value: stats.inRotation,
+            label: "In Rotation",
+            stagger: "stagger-1",
+            hint: "Show the shows you're watching",
+            active: activeFilter === "watching",
+            onPress: () => onFilterChange(activeFilter === "watching" ? "all" : "watching"),
+          },
+          {
+            value: stats.completed,
+            label: "Completed",
+            stagger: "stagger-2",
+            hint: "Show the shows you've finished",
+            active: activeFilter === "completed",
+            onPress: () => onFilterChange(activeFilter === "completed" ? "all" : "completed"),
+          },
+          {
+            value: stats.episodesLogged,
+            label: "Episodes",
+            stagger: "stagger-3",
+            hint: "See the episodes you've watched, by show",
+            active: false,
+            onPress: () => setEpisodesOpen(true),
+          },
         ].map((stat) => (
-          <div
+          <button
             key={stat.label}
-            className={`rounded-xl border border-rule bg-panel/30 px-3 py-4 text-center animate-scale-in ${stat.stagger}`}
+            type="button"
+            aria-label={`${stat.value} ${stat.label}. ${stat.hint}`}
+            aria-pressed={stat.label === "Episodes" ? undefined : stat.active}
+            onClick={stat.onPress}
+            className={`pressable rounded-xl border px-3 py-4 text-center animate-scale-in hover:border-rose/30 ${
+              stat.active ? "border-rose/40 bg-rose/10" : "border-rule bg-panel/30"
+            } ${stat.stagger}`}
           >
             <p className="font-[family-name:var(--font-anton)] text-[clamp(22px,6vw,26px)] text-rose-deep">
               {stat.value}
@@ -94,9 +127,16 @@ export const LibraryScreen = ({
             <p className="mt-0.5 font-[family-name:var(--font-space-mono)] text-[8.5px] uppercase tracking-widest text-muted">
               {stat.label}
             </p>
-          </div>
+          </button>
         ))}
       </div>
+
+      <EpisodesLoggedSheet
+        open={episodesOpen}
+        onClose={() => setEpisodesOpen(false)}
+        shows={allShows}
+        onShowPress={onShowPress}
+      />
 
       <FilterPills
         options={filterOptions}
