@@ -948,6 +948,9 @@ export const RerunApp = ({
           followingLoading={followingFeedLoading}
           onFindPeople={handleOpenFindPeople}
           onViewProfile={handleViewProfile}
+          onEditReview={(review, show) =>
+            setReviewSheet({ show, season: review.season, episode: review.episode })
+          }
         />
       )}
       {activeTab === "people" && (

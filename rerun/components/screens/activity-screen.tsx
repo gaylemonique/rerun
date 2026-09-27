@@ -32,6 +32,7 @@ type ActivityScreenProps = {
   followingLoading: boolean
   onFindPeople: () => void
   onViewProfile: (userId: string) => void
+  onEditReview: (review: Review, show: Show) => void
 }
 
 export const ActivityScreen = ({
@@ -42,6 +43,7 @@ export const ActivityScreen = ({
   followingLoading,
   onFindPeople,
   onViewProfile,
+  onEditReview,
 }: ActivityScreenProps) => {
   const [activeTab, setActiveTab] = useState<ActivityFeedTab>("you")
   const activityFeed = buildActivityFeed(shows, reviews)
@@ -75,7 +77,12 @@ export const ActivityScreen = ({
       </div>
 
       {activeTab === "you" ? (
-        <YouFeed activityFeed={activityFeed} shows={shows} reviews={reviews} />
+        <YouFeed
+          activityFeed={activityFeed}
+          shows={shows}
+          reviews={reviews}
+          onEditReview={onEditReview}
+        />
       ) : (
         <FollowingFeed
           items={followingFeed}
@@ -96,9 +103,10 @@ type YouFeedProps = {
   activityFeed: ActivityItem[]
   shows: Show[]
   reviews: Review[]
+  onEditReview: (review: Review, show: Show) => void
 }
 
-const YouFeed = ({ activityFeed, shows, reviews }: YouFeedProps) => (
+const YouFeed = ({ activityFeed, shows, reviews, onEditReview }: YouFeedProps) => (
   <>
     <section className="px-4 pt-5 pb-4 lg:px-6">
       <h2 className="font-[family-name:var(--font-anton)] text-lg tracking-wide text-ink">
@@ -134,6 +142,7 @@ const YouFeed = ({ activityFeed, shows, reviews }: YouFeedProps) => (
               review={review}
               show={shows.find((s) => s.tmdbId === review.tmdbId)}
               index={index}
+              onEdit={onEditReview}
             />
           ))
         ) : (
@@ -247,9 +256,10 @@ type ReviewCardProps = {
   review: Review
   show?: Show
   index: number
+  onEdit: (review: Review, show: Show) => void
 }
 
-const ReviewCard = ({ review, show, index }: ReviewCardProps) => {
+const ReviewCard = ({ review, show, index, onEdit }: ReviewCardProps) => {
   if (!show) return null
 
   return (
@@ -269,6 +279,14 @@ const ReviewCard = ({ review, show, index }: ReviewCardProps) => {
           <p className="mt-2 line-clamp-3 text-[13px] leading-relaxed text-muted">{review.text}</p>
         )}
       </div>
+      <button
+        type="button"
+        aria-label={`Edit or delete your ${getReviewLabel(review)} review of ${review.showTitle}`}
+        onClick={() => onEdit(review, show)}
+        className="pressable shrink-0 rounded-full border border-rule px-3 py-1.5 font-[family-name:var(--font-space-mono)] text-[10px] uppercase tracking-wider text-muted hover:border-rose/30 hover:text-rose-deep"
+      >
+        Edit
+      </button>
     </article>
   )
 }
