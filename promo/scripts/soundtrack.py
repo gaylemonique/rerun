@@ -13,9 +13,13 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
 SR = 44100
-DUR = 30.0
 BEAT = 0.5  # 120 BPM
+PLAN = json.loads((ROOT / "build/sfx.json").read_text())
+DUR = float(PLAN["duration"])
 N = int(SR * DUR)
+GROOVE_START, GROOVE_END = PLAN["grooveStart"], PLAN["grooveEnd"]
+LIFT = PLAN["lift"]  # second half adds a shaker
+INTRO_HIT, OUTRO_HIT = PLAN["impacts"]
 rng = np.random.default_rng(7)
 
 music = np.zeros((N, 2))
@@ -140,13 +144,12 @@ CHORDS = [
     (43, [62, 66, 67, 71, 74]),
     (45, [61, 64, 66, 69, 73]),
 ]
-GROOVE_START, GROOVE_END = 4.0, 27.75
 
-for bar in range(15):
+for bar in range(int(np.ceil(DUR / 2.0))):
     t0 = bar * 2.0
     root, notes = CHORDS[bar % 4]
     place(music, t0, pad(notes, 2.15), 0.10)
-    if t0 >= 28:
+    if t0 >= GROOVE_END:
         continue
     # keys: stab on 1 and the "and" of 2, a lighter echo on 4
     if t0 >= 2:
@@ -174,17 +177,17 @@ for b, t in enumerate(beats):
         place(music, t, clap(), 0.28, pan=0.05)
     for k, swing in ((0, 0.0), (1, 0.035)):
         place(music, t + k * BEAT / 2 + swing, hat(open_=(pos == 3 and k == 1)), 0.07 if k else 0.1, pan=0.35)
-    if t >= 15.0:  # second half lifts with a shaker
+    if t >= LIFT:  # second half lifts with a shaker
         for k in range(4):
             place(music, t + k * BEAT / 4 + 0.012 * (k % 2), shaker(), 0.05 + 0.03 * (k == 2), pan=-0.4)
 
 # Big hits on the wipes, riser into the first one
-place(music, 3.5, kick(), 0.9)
-place(music, 3.5, band(rng.standard_normal(int(1.6 * SR)), 3000, 14000) * env(tvec(1.6), 0.002, 0.45), 0.12)
-place(music, 1.6, whoosh(1.9, rising=True), 0.09)
-place(music, 27.75, kick(), 0.8)
-place(music, 27.75, pad([50, 57, 62, 66, 69, 73, 76], 2.25), 0.22)
-place(music, 27.75, band(rng.standard_normal(int(2.0 * SR)), 3000, 14000) * env(tvec(2.0), 0.002, 0.6), 0.1)
+place(music, INTRO_HIT, kick(), 0.9)
+place(music, INTRO_HIT, band(rng.standard_normal(int(1.6 * SR)), 3000, 14000) * env(tvec(1.6), 0.002, 0.45), 0.12)
+place(music, INTRO_HIT - 1.9, whoosh(1.9, rising=True), 0.09)
+place(music, OUTRO_HIT, kick(), 0.8)
+place(music, OUTRO_HIT, pad([50, 57, 62, 66, 69, 73, 76], DUR - OUTRO_HIT), 0.22)
+place(music, OUTRO_HIT, band(rng.standard_normal(int(2.0 * SR)), 3000, 14000) * env(tvec(2.0), 0.002, 0.6), 0.1)
 
 # Sidechain: duck the bed a little under each kick
 duck = np.ones(N)
@@ -196,7 +199,7 @@ for t in kick_times:
 music *= duck[:, None]
 
 # ── UI sounds from the picture's timeline ──
-cues = json.loads((ROOT / "build/sfx.json").read_text())
+cues = PLAN["cues"]
 TILE_NOTES = [62, 64, 66, 69, 71, 74, 76, 78, 81, 83]
 log_n = 0
 for c in cues:

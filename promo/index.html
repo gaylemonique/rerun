@@ -21,6 +21,7 @@
   .ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #ce8f9e; z-index: 99; pointer-events: none; }
   .eptile { position: absolute; top: 0; width: 34px; height: 34px; border-radius: 9px; }
   .endline { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+  .shot { position: absolute; left: 0; top: 34px; width: 390px; height: auto; }
 </style>
 </head>
 <body>
@@ -32,22 +33,15 @@
     <div id="rig" style="position:absolute;left:540px;top:1100px;width:0;height:0;transform-style:preserve-3d">
     <div id="phone">
       <div id="screen">
-        <div id="app" class="absolute inset-0">
-          <div id="L-welcome" class="layer"></div>
-          <div id="L-discover" class="layer"></div>
-          <div id="L-activity" class="layer"></div>
-          <div id="L-library" class="layer"></div>
-          <div id="L-profiles"></div>
-          <div id="nav-wrap"></div>
-          <div id="L-detail" class="layer z-[25]"></div>
-          <div id="sheet-wrap" class="absolute inset-0 z-30"></div>
-          <div id="menu-wrap"></div>
+        <!-- Recorded frames of the live app; two layers so one clip can slide over another -->
+        <div id="shots" class="absolute inset-0">
+          <img id="shot-b" class="shot" alt="">
+          <img id="shot-a" class="shot" alt="">
         </div>
         <div id="kb-wrap"></div>
-        <div id="push-wrap"></div>
         <div id="status-wrap"></div>
         <div id="sheen" style="position:absolute;inset:-20%;z-index:80;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.07) 48%,rgba(255,255,255,0) 56%);"></div>
-        <div style="position:absolute;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:4px;background:rgba(59,44,48,.35);z-index:90"></div>
+        <div id="homebar" style="position:absolute;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:4px;background:rgba(59,44,48,.35);z-index:90"></div>
       </div>
       <div id="ripples"></div>
       <div id="finger"></div>
@@ -65,8 +59,6 @@
   <div class="grain" style="opacity:.07;z-index:200"></div>
 </div>
 
-<script src="src/data.js"></script>
-<script src="src/screens.js"></script>
 <script src="src/timeline.js"></script>
 </body>
 </html>
