@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Rerun promo</title>
+<link rel="stylesheet" href="build/app.css">
+<style>
+  .cap { position: absolute; left: 84px; right: 84px; top: 96px; }
+  .cap-ep { font-size: 26px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(249, 246, 244, 0.62); }
+  .cap-ep b { color: #d4a0ac; font-weight: 400; }
+  .cap-line { display: block; overflow: hidden; padding-bottom: 0.1em; margin-bottom: -0.1em; }
+  .cap-inner { display: block; font-size: 104px; line-height: 1.02; letter-spacing: -0.01em; color: #f9f6f4; }
+  .cap-inner.accent { color: var(--accent, #d4a0ac); }
+  .bigword { position: absolute; top: 1092px; left: 50%; white-space: nowrap; font-size: 400px; line-height: 1; color: transparent; -webkit-text-stroke: 2px rgba(249, 246, 244, 0.09); transform: translate(-50%, -50%); }
+  .tile { position: absolute; border-radius: 22%; }
+  #wipe .tile { border-radius: 18px; }
+  #finger { position: absolute; left: 0; top: 0; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; z-index: 100; pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, rgba(249,246,244,.55), rgba(249,246,244,.22) 70%);
+    border: 2.5px solid rgba(249, 246, 244, 0.9);
+    box-shadow: 0 10px 24px rgba(26, 21, 23, 0.35), inset 0 0 0 1px rgba(59, 44, 48, 0.15); }
+  .ripple { position: absolute; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; border: 3px solid #ce8f9e; z-index: 99; pointer-events: none; }
+  .eptile { position: absolute; top: 0; width: 34px; height: 34px; border-radius: 9px; }
+  .endline { display: block; overflow: hidden; padding-bottom: .08em; margin-bottom: -.08em; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div id="glow" style="position:absolute;left:90px;top:520px;width:900px;height:1100px;border-radius:50%;background:radial-gradient(closest-side,rgba(206,143,158,.28),rgba(206,143,158,0));"></div>
+  <div id="bigwords"></div>
+
+  <div id="camera" style="position:absolute;inset:0;perspective:2600px;">
+    <div id="rig" style="position:absolute;left:540px;top:1100px;width:0;height:0;transform-style:preserve-3d">
+    <div id="phone">
+      <div id="screen">
+        <div id="app" class="absolute inset-0">
+          <div id="L-welcome" class="layer"></div>
+          <div id="L-discover" class="layer"></div>
+          <div id="L-activity" class="layer"></div>
+          <div id="L-library" class="layer"></div>
+          <div id="L-profiles"></div>
+          <div id="nav-wrap"></div>
+          <div id="L-detail" class="layer z-[25]"></div>
+          <div id="sheet-wrap" class="absolute inset-0 z-30"></div>
+          <div id="menu-wrap"></div>
+        </div>
+        <div id="kb-wrap"></div>
+        <div id="push-wrap"></div>
+        <div id="status-wrap"></div>
+        <div id="sheen" style="position:absolute;inset:-20%;z-index:80;pointer-events:none;background:linear-gradient(115deg,rgba(255,255,255,0) 40%,rgba(255,255,255,.07) 48%,rgba(255,255,255,0) 56%);"></div>
+        <div style="position:absolute;left:50%;bottom:8px;width:120px;height:4px;margin-left:-60px;border-radius:4px;background:rgba(59,44,48,.35);z-index:90"></div>
+      </div>
+      <div id="ripples"></div>
+      <div id="finger"></div>
+    </div>
+    </div>
+  </div>
+
+  <div id="scrim" style="position:absolute;left:0;right:0;top:0;height:560px;background:linear-gradient(#1a1517 0%,rgba(26,21,23,.92) 55%,rgba(26,21,23,0) 100%);opacity:0"></div>
+  <div id="captions"></div>
+  <div id="palettes" class="mono" style="position:absolute;left:84px;top:388px;display:flex;gap:34px;font-size:24px;letter-spacing:.12em;text-transform:uppercase;color:#f9f6f4"></div>
+  <div id="eprow" style="position:absolute;left:0;right:0;top:1836px;height:34px"></div>
+
+  <div id="intro" style="position:absolute;inset:0"></div>
+  <div id="wipe" style="position:absolute;inset:0;pointer-events:none"></div>
+  <div class="grain" style="opacity:.07;z-index:200"></div>
+</div>
+
+<script src="src/data.js"></script>
+<script src="src/screens.js"></script>
+<script src="src/timeline.js"></script>
+</body>
+</html>
